@@ -278,3 +278,5 @@ search_it_cronjob_work_time_notice = So lange arbeitet ein Lauf höchstens. Bei 
 search_it_queue_worker_busy = Die Warteschlange wird gerade von einem anderen Prozess abgearbeitet.
 search_it_queue_work_result = {0} erledigt, {1} fehlgeschlagen, {2} noch offen
 search_it_queue_failed_entries = {0} Einträge sind endgültig fehlgeschlagen und werden nicht mehr versucht.
+search_it_queue_rebuild_queued = {0} Einträge für den Neuaufbau eingereiht.
+search_it_queue_rebuild_async = Der Neuaufbau ist eingereiht und wird über die Warteschlange abgearbeitet.

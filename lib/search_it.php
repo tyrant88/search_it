@@ -32,6 +32,9 @@ use FriendsOfRedaxo\SearchIt\Helper\UrlAddon;
 use FriendsOfRedaxo\SearchIt\Cache\SearchCache;
 use FriendsOfRedaxo\SearchIt\Helper\SocketHelper;
 use FriendsOfRedaxo\SearchIt\Index\KeywordStore;
+use FriendsOfRedaxo\SearchIt\Index\Queue;
+use FriendsOfRedaxo\SearchIt\Index\Rebuild;
+use FriendsOfRedaxo\SearchIt\Index\Worker;
 
 class SearchIt
 {
@@ -116,7 +119,6 @@ class SearchIt
     private array $excludeIDs = [];
 
     private int $mysqlInsertChunkSize = 100;
-    private ?string $indexTable = null;
     private string $lastIndexError = '';
     private int $maxSearchTerms = 10;
 
@@ -206,12 +208,9 @@ class SearchIt
         return $tempTablePrefix;
     }
 
-    /**
-     * Table the indexing methods write to: the shadow table during generateIndex(), otherwise the live index.
-     */
     private function getIndexTable(): string
     {
-        return $this->indexTable ?? self::getTempTablePrefix() . 'search_it_index';
+        return self::getTempTablePrefix() . 'search_it_index';
     }
 
     /**
@@ -264,7 +263,13 @@ class SearchIt
     /* indexing */
 
     /**
-     * Generates the full index at once.
+     * Rebuilds the full index: queues every target and processes the queue until it is empty.
+     *
+     * The index is not emptied. Every target replaces its own entries, entries without a target are removed
+     * at the end, so the search keeps working while the index is rebuilt.
+     *
+     * @return int 0 if everything was processed, otherwise (4 or more) the number of queue entries that are
+     *      still open: they failed and are retried later, or another worker is processing the queue
      */
     public function generateIndex(): int
     {
@@ -273,147 +278,120 @@ class SearchIt
             $this->deleteKeywords();
         }
 
-        // build the new index in a shadow table, the live index stays searchable until the swap
-        $liveTable = self::getTempTablePrefix() . 'search_it_index';
-        $shadowTable = $liveTable . '_shadow';
-        $fulltextIndexes = $this->createShadowIndexTable($liveTable, $shadowTable);
-        $this->indexTable = $shadowTable;
+        Rebuild::enqueue();
+        Worker::run();
 
-        try {
-            $global_return = $this->fillIndex();
-        } catch (\Throwable $e) {
-            $this->indexTable = null;
-            rex_sql::factory()->setQuery('DROP TABLE IF EXISTS `' . $shadowTable . '`');
-            throw $e;
-        }
-        $this->indexTable = null;
-
-        $this->swapShadowIndexTable($liveTable, $shadowTable, $fulltextIndexes);
-
-        // delete old cache
-        $this->deleteCache();
-
-        return $global_return;
+        $open = Queue::countOpen();
+        return $open > 0 ? max(4, $open) : 0;
     }
 
     /**
-     * Creates the shadow table without its FULLTEXT indexes, building them once after filling the table
-     * is much faster than updating them row by row.
+     * Removes index entries whose target no longer exists or is no longer meant to be indexed.
+     * Targets that still exist keep their entry, even if indexing them has failed.
      *
-     * @return array<string, list<string>> FULLTEXT index name => columns
+     * @return int number of removed entries
      */
-    private function createShadowIndexTable(string $liveTable, string $shadowTable): array
+    public function removeOrphanedIndexEntries(): int
     {
+        $si = rex_addon::get('search_it');
+        $indexTable = $this->getIndexTable();
         $sql = rex_sql::factory();
-        $sql->setQuery('DROP TABLE IF EXISTS `' . $shadowTable . '`');
-        $sql->setQuery('CREATE TABLE `' . $shadowTable . '` LIKE `' . $liveTable . '`');
+        $removed = 0;
 
-        $fulltextIndexes = [];
-        foreach ($sql->getArray('SHOW INDEX FROM `' . $shadowTable . '` WHERE Index_type = \'FULLTEXT\'') as $row) {
-            $fulltextIndexes[$row['Key_name']][(int) $row['Seq_in_index']] = $row['Column_name'];
-        }
-
-        if (count($fulltextIndexes) > 0) {
-            $drop = [];
-            foreach (array_keys($fulltextIndexes) as $name) {
-                $drop[] = 'DROP INDEX `' . $name . '`';
-            }
-            $sql->setQuery('ALTER TABLE `' . $shadowTable . '` ' . implode(', ', $drop));
-        }
-
-        foreach ($fulltextIndexes as $name => $columns) {
-            ksort($columns);
-            $fulltextIndexes[$name] = array_values($columns);
-        }
-
-        return $fulltextIndexes;
-    }
-
-    /**
-     * Adds the FULLTEXT indexes to the shadow table and replaces the live table with it.
-     *
-     * @param array<string, list<string>> $fulltextIndexes
-     */
-    private function swapShadowIndexTable(string $liveTable, string $shadowTable, array $fulltextIndexes): void
-    {
-        $sql = rex_sql::factory();
-        // one statement per index: InnoDB can only create one FULLTEXT index at a time
-        foreach ($fulltextIndexes as $name => $columns) {
-            $sql->setQuery('ALTER TABLE `' . $shadowTable . '` ADD FULLTEXT `' . $name . '` (`' . implode('`,`', $columns) . '`)');
-        }
-
-        $oldTable = $liveTable . '_old';
-        $sql->setQuery('DROP TABLE IF EXISTS `' . $oldTable . '`');
-        $sql->setQuery('RENAME TABLE `' . $liveTable . '` TO `' . $oldTable . '`, `' . $shadowTable . '` TO `' . $liveTable . '`');
-        $sql->setQuery('DROP TABLE `' . $oldTable . '`');
-    }
-
-    /**
-     * Indexes all articles, URLs, columns and files into the current index table.
-     */
-    private function fillIndex(): int
-    {
-        // index articles
-        $global_return = 0;
-        $art_sql = rex_sql::factory();
-        $art_sql->setTable(self::getTablePrefix() . 'article');
+        // articles that were deleted, went offline or are excluded
+        $conditions = ['a.id IS NULL'];
+        $conditions[] = $si->getConfig('indexoffline') ? 'a.status NOT IN (0, 1)' : 'a.status <> 1';
         if (count($this->excludeIDs) > 0) {
-            $art_sql->setWhere('NOT id IN (' . implode(',', $this->excludeIDs) . ')');
+            $conditions[] = 'i.fid IN (' . implode(',', array_map('intval', $this->excludeIDs)) . ')';
         }
-        if ($art_sql->select('id,clang_id')) {
-            foreach ($art_sql->getArray() as $art) {
-                $returns = $this->indexArticle($art['id'], $art['clang_id']);
-                foreach ($returns as $return) {
-                    if ($return > 3) {
-                        $global_return += $return;
-                    }
-                }
+        $sql->setQuery(
+            'DELETE i FROM `' . $indexTable . '` i
+            LEFT JOIN `' . self::getTablePrefix() . 'article` a ON a.id = i.fid AND a.clang_id = i.clang
+            WHERE i.texttype = "article" AND (' . implode(' OR ', $conditions) . ')',
+        );
+        $removed += (int) $sql->getRows();
+
+        // urls that are no longer in the table of the url addon
+        if ($si->getConfig('index_url_addon') && UrlAddon::isAvailable()) {
+            $sql->setQuery(
+                'DELETE i FROM `' . $indexTable . '` i
+                LEFT JOIN `' . UrlAddon::getTableName() . '` url ON url.url_hash = i.fid
+                WHERE i.texttype = "url" AND url.id IS NULL',
+            );
+        } else {
+            $sql->setQuery('DELETE FROM `' . $indexTable . '` WHERE texttype = "url"');
+        }
+        $removed += (int) $sql->getRows();
+
+        // columns that are no longer configured, rows that were deleted
+        $indexed = $sql->getArray('SELECT DISTINCT ftable, fcolumn FROM `' . $indexTable . '` WHERE texttype = "db_column"');
+        $tables = [];
+        foreach ($indexed as $row) {
+            $table = (string) $row['ftable'];
+            $columns = $this->includeColumns[$table] ?? [];
+            if (!is_array($columns) || !in_array($row['fcolumn'], $columns) || !rex_sql_table::get($table)->exists()) {
+                $sql->setQuery(
+                    'DELETE FROM `' . $indexTable . '` WHERE texttype = "db_column" AND ftable = ? AND fcolumn = ?',
+                    [$table, $row['fcolumn']],
+                );
+                $removed += (int) $sql->getRows();
+                continue;
             }
+            $tables[$table] = true;
+        }
+        foreach (array_keys($tables) as $table) {
+            $removed += (int) $this->unindexDeletedColumnRows($table);
         }
 
-        // index url 2 addon URLs
-        if (rex_addon::get('search_it')->getConfig('index_url_addon') && UrlAddon::isAvailable()) {
-            $url_sql = rex_sql::factory();
-            $url_sql->setTable($this->urlAddOnTableName);
-            if ($url_sql->select('url_hash, article_id, clang_id, profile_id, data_id')) {
-                foreach ($url_sql->getArray() as $url) {
-                    $returns = $this->indexUrl($url['url_hash'], $url['article_id'], $url['clang_id'], $url['profile_id'], $url['data_id']);
-                    foreach ($returns as $return) {
-                        if ($return > 3) {
-                            $global_return += $return;
-                        }
-                    }
-                }
-            }
-        }
-
-        // index columns
-        foreach ($this->includeColumns as $table => $columnArray) {
-            foreach ($columnArray as $column) {
-                $this->indexColumn($table, $column);
-            }
-        }
-
-        // index mediapool
+        // mediapool files
+        $mediaTable = self::getTablePrefix() . 'media';
         if ($this->indexMediapool) {
-            $mediaSQL = rex_sql::factory();
-            $mediaSQL->setTable(self::getTablePrefix() . 'media');
-            if ($mediaSQL->select('id, category_id, filename')) {
-                foreach ($mediaSQL->getArray() as $file) {
-                    $this->indexFile('media/' . $file['filename'], false, false, $file['id'], $file['category_id']);
-                }
-            }
+            $sql->setQuery(
+                'DELETE i FROM `' . $indexTable . '` i
+                LEFT JOIN `' . $mediaTable . '` m ON m.id = i.fid
+                WHERE i.texttype = "file" AND i.ftable = ? AND m.id IS NULL',
+                [$mediaTable],
+            );
+        } else {
+            $sql->setQuery('DELETE FROM `' . $indexTable . '` WHERE texttype = "file" AND ftable = ?', [$mediaTable]);
+        }
+        $removed += (int) $sql->getRows();
+
+        // files with an extension that is no longer indexed
+        if (count($this->fileExtensions) > 0) {
+            $sql->setQuery(
+                'DELETE FROM `' . $indexTable . '` WHERE texttype = "file" AND fileext NOT IN (' . $sql->in($this->fileExtensions) . ')',
+            );
+            $removed += (int) $sql->getRows();
         }
 
-        // index files
-        foreach ($this->fileDirectories as $dir) {
-            foreach (FileHelper::getFiles($dir, $this->fileExtensions) as $filename) {
-                //$filename is a full path with dir
-                $this->indexFile(substr($filename, 1));
+        // other files: deleted or outside of the indexed directories
+        $directories = [];
+        foreach ($this->fileDirectories as $directory) {
+            $directories[] = trim((string) $directory, '/');
+        }
+        $files = $sql->getArray(
+            'SELECT id, filename FROM `' . $indexTable . '` WHERE texttype = "file" AND (ftable IS NULL OR ftable <> ?)',
+            [$mediaTable],
+        );
+        $orphaned = [];
+        foreach ($files as $file) {
+            $filename = (string) $file['filename'];
+            $directory = trim(dirname('/' . $filename), '/');
+            if (!in_array($directory, $directories, true) || !is_file(rex_path::frontend($filename))) {
+                $orphaned[] = (int) $file['id'];
             }
         }
+        foreach (array_chunk($orphaned, 500) as $chunk) {
+            $sql->setQuery('DELETE FROM `' . $indexTable . '` WHERE id IN (' . implode(',', $chunk) . ')');
+            $removed += (int) $sql->getRows();
+        }
 
-        return $global_return;
+        if ($removed > 0) {
+            $this->deleteCache();
+        }
+
+        return $removed;
     }
 
     /**
@@ -968,8 +946,9 @@ class SearchIt
      */
     public function unindexDeletedColumnRows(string $_table): int|false
     {
-        $primaryKey = rex_sql_table::get($_table)->getPrimaryKey();
-        if (!is_array($primaryKey) || count($primaryKey) !== 1) {
+        // rex_article is indexed by its id, not by its primary key pid
+        $idColumn = Worker::rowIdColumn($_table);
+        if (null === $idColumn) {
             return false;
         }
 
@@ -978,7 +957,7 @@ class SearchIt
             'DELETE i FROM `%s` i LEFT JOIN `%s` t ON t.`%s` = i.fid WHERE i.ftable = ? AND i.texttype = ? AND t.`%3$s` IS NULL',
             self::getTempTablePrefix() . 'search_it_index',
             $_table,
-            $primaryKey[0]
+            $idColumn
         ), [$_table, 'db_column']);
 
         return $sql->getRows();

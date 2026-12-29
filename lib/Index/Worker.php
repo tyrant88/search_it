@@ -20,6 +20,9 @@ class Worker
     /** Entries fetched per query, new urgent entries are picked up with the next batch. */
     private const BATCH_SIZE = 20;
 
+    /** A task that cannot run yet is offered again after this many seconds. */
+    private const POSTPONE_SECONDS = 60;
+
     private static bool $running = false;
 
     private SearchIt $searchIt;
@@ -50,10 +53,12 @@ class Worker
         $result['started'] = true;
 
         $worker = null;
+        $completed = null;
         try {
             $worker = new self();
             $start = microtime(true);
             $items = 0;
+            $completed = null;
 
             do {
                 $jobs = Queue::next(self::BATCH_SIZE);
@@ -66,25 +71,43 @@ class Worker
                     }
                     ++$items;
 
+                    // the attempt is counted up front: a task that kills the process must not be tried forever
+                    // the previous task is removed with the same commit, commits are what makes the queue slow
+                    $worker->transactional(static function () use ($job, &$completed): void {
+                        if (null !== $completed) {
+                            Queue::complete($completed);
+                            $completed = null;
+                        }
+                        Queue::reserve($job);
+                    });
+
                     try {
-                        $worker->process($job);
+                        $finished = $worker->process($job);
                     } catch (Throwable $e) {
                         // a failed task must not leave a transaction open for the following ones
                         $sql = rex_sql::factory();
                         if ($sql->inTransaction()) {
                             $sql->rollBack();
                         }
-                        Queue::fail($job, $e->getMessage());
+                        Queue::setError($job, $e->getMessage());
                         ++$result['failed'];
                         continue;
                     }
 
-                    Queue::complete($job);
+                    if (!$finished) {
+                        Queue::release($job, self::POSTPONE_SECONDS);
+                        continue;
+                    }
+
+                    $completed = $job;
                     ++$result['done'];
                 }
             } while ([] !== $jobs);
         } finally {
             try {
+                if (null !== $completed) {
+                    Queue::complete($completed);
+                }
                 // once per run instead of once per task
                 if ($result['done'] > 0 && null !== $worker) {
                     $worker->searchIt->deleteCache();
@@ -100,8 +123,10 @@ class Worker
 
     /**
      * @param array{id: int, type: string, ref: string, clang: int, action: string, priority: int, revision: int, attempts: int} $job
+     *
+     * @return bool false if the task cannot run yet and has to be offered again later
      */
-    private function process(array $job): void
+    private function process(array $job): bool
     {
         $remove = Queue::ACTION_REMOVE === $job['action'];
 
@@ -131,9 +156,19 @@ class Worker
                 }
                 break;
 
+            case Queue::TYPE_CLEANUP:
+                // orphans are removed once everything else has been processed
+                if (Queue::hasOpenBesides($job['id'])) {
+                    return false;
+                }
+                $this->searchIt->removeOrphanedIndexEntries();
+                break;
+
             default:
                 throw new InvalidArgumentException('Unknown queue type "' . $job['type'] . '"');
         }
+
+        return true;
     }
 
     private function processArticle(int $id, int|false $clang, bool $remove): void
@@ -193,7 +228,8 @@ class Worker
     }
 
     /**
-     * @param string $ref "table|id" for a single row, the table name alone for all rows of the table
+     * @param string $ref "table|id" for a single row, "table|from-to" for a range of row ids,
+     *      the table name alone for all rows of the table
      */
     private function processColumn(string $ref, bool $remove): void
     {
@@ -205,16 +241,25 @@ class Worker
         }
 
         $include = rex_addon::get('search_it')->getConfig('include');
-        $columns = is_array($include) && isset($include[$table]) && is_array($include[$table]) ? $include[$table] : [];
+        $columns = is_array($include) && isset($include[$table]) && is_array($include[$table]) ? array_values($include[$table]) : [];
+        $indexable = !$remove && [] !== $columns && rex_sql_table::get($table)->exists();
 
         if (null === $id) {
-            $this->processTable($table, $columns, $remove);
+            $this->processTable($table, $columns, $indexable);
             return;
         }
 
+        $range = null;
+        if (1 === preg_match('/^(\d+)-(\d+)$/', $id, $match)) {
+            $range = [(int) $match[1], (int) $match[2]];
+        }
+
         // a table that is no longer configured or no longer exists leaves nothing to index
-        if ($remove || [] === $columns || !rex_sql_table::get($table)->exists()) {
-            $this->searchIt->unindexColumnRow($table, $id);
+        if (!$indexable) {
+            if (null === $range) {
+                $this->searchIt->unindexColumnRow($table, $id);
+            }
+            // the entries of a range are removed by the cleanup
             return;
         }
 
@@ -223,19 +268,41 @@ class Worker
             throw new RuntimeException('Table "' . $table . '" has no single-column primary key, its rows cannot be indexed one by one');
         }
 
-        foreach ($columns as $column) {
-            $this->searchIt->indexColumn($table, $column, $idColumn, (int) $id);
+        if (null === $range) {
+            foreach ($columns as $column) {
+                $this->searchIt->indexColumn($table, $column, $idColumn, (int) $id);
+            }
+            return;
         }
+
+        $sql = rex_sql::factory();
+        $rows = $sql->getArray(
+            'SELECT DISTINCT ' . $sql->escapeIdentifier($idColumn) . ' AS id FROM ' . $sql->escapeIdentifier($table)
+            . ' WHERE ' . $sql->escapeIdentifier($idColumn) . ' BETWEEN ? AND ?',
+            $range,
+        );
+
+        // one commit for the whole range, indexColumn() joins the open transaction
+        $this->transactional(function () use ($rows, $columns, $table, $idColumn): void {
+            foreach ($rows as $row) {
+                if ((int) $row['id'] <= 0) {
+                    continue;
+                }
+                foreach ($columns as $column) {
+                    $this->searchIt->indexColumn($table, $column, $idColumn, (int) $row['id']);
+                }
+            }
+        });
     }
 
     /**
-     * Indexes all rows of a table, for changes that cannot be narrowed down to a single row.
+     * Indexes all rows of a table at once, for tables whose rows cannot be addressed one by one.
      *
      * @param list<string> $columns
      */
-    private function processTable(string $table, array $columns, bool $remove): void
+    private function processTable(string $table, array $columns, bool $indexable): void
     {
-        if ($remove || [] === $columns || !rex_sql_table::get($table)->exists()) {
+        if (!$indexable) {
             $sql = rex_sql::factory();
             $sql->setTable(rex::getTable(rex::getTempPrefix() . 'search_it_index'));
             $sql->setWhere(['ftable' => $table, 'texttype' => 'db_column']);
@@ -243,8 +310,31 @@ class Worker
             return;
         }
 
-        foreach ($columns as $column) {
-            $this->searchIt->indexColumn($table, $column);
+        // old and new entries are swapped with the commit, the table never disappears from the index
+        $this->transactional(function () use ($columns, $table): void {
+            foreach ($columns as $column) {
+                $this->searchIt->indexColumn($table, $column);
+            }
+        });
+    }
+
+    private function transactional(callable $callback): void
+    {
+        $sql = rex_sql::factory();
+        $ownTransaction = !$sql->inTransaction();
+        if ($ownTransaction) {
+            $sql->beginTransaction();
+        }
+        try {
+            $callback();
+            if ($ownTransaction) {
+                $sql->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownTransaction && $sql->inTransaction()) {
+                $sql->rollBack();
+            }
+            throw $e;
         }
     }
 

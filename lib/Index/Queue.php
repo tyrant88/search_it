@@ -200,6 +200,57 @@ class Queue
     }
 
     /**
+     * Counts an attempt before the task is processed. If the process dies meanwhile (timeout, fatal error),
+     * the entry is not tried over and over again but runs into the backoff like any failed task.
+     *
+     * @param array{id: int, revision: int, attempts: int} $job
+     */
+    public static function reserve(array $job): void
+    {
+        self::fail($job, 'Processing was started but did not finish (timeout or fatal error?)');
+    }
+
+    /**
+     * Stores the reason why a reserved task failed.
+     *
+     * @param array{id: int, revision: int} $job
+     */
+    public static function setError(array $job, string $error): void
+    {
+        rex_sql::factory()->setQuery(
+            'UPDATE `' . self::getTable() . '` SET `last_error` = :error WHERE `id` = :id AND `revision` = :revision',
+            ['error' => mb_substr($error, 0, 2000), 'id' => $job['id'], 'revision' => $job['revision']],
+        );
+    }
+
+    /**
+     * Puts a reserved task back without counting the attempt, it becomes due again after the given seconds.
+     *
+     * @param array{id: int, revision: int, attempts: int} $job
+     */
+    public static function release(array $job, int $seconds): void
+    {
+        rex_sql::factory()->setQuery(
+            'UPDATE `' . self::getTable() . '`
+            SET `attempts` = :attempts, `last_error` = NULL, `available_at` = DATE_ADD(NOW(), INTERVAL ' . max(0, $seconds) . ' SECOND)
+            WHERE `id` = :id AND `revision` = :revision',
+            ['attempts' => $job['attempts'], 'id' => $job['id'], 'revision' => $job['revision']],
+        );
+    }
+
+    /**
+     * Whether entries other than the given one still have to be processed.
+     */
+    public static function hasOpenBesides(int $id): bool
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT 1 FROM `' . self::getTable() . '` WHERE `id` <> ? AND `attempts` < ' . self::MAX_ATTEMPTS . ' LIMIT 1',
+            [$id],
+        );
+        return [] !== $rows;
+    }
+
+    /**
      * Number of entries that still have to be processed, including those waiting for a retry.
      */
     public static function countOpen(): int

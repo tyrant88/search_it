@@ -277,3 +277,5 @@ search_it_cronjob_work_time_notice = A run works for this long at most. 50 secon
 search_it_queue_worker_busy = The queue is being processed by another process.
 search_it_queue_work_result = {0} done, {1} failed, {2} still open
 search_it_queue_failed_entries = {0} entries have failed for good and are not retried.
+search_it_queue_rebuild_queued = {0} entries queued for the rebuild.
+search_it_queue_rebuild_async = The rebuild is queued and will be processed by the queue.

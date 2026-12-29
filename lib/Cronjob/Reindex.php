@@ -2,65 +2,64 @@
 
 namespace FriendsOfRedaxo\SearchIt\Cronjob;
 
-use FriendsOfRedaxo\SearchIt\Helper\UrlAddon;
+use FriendsOfRedaxo\SearchIt\EventHandler;
+use FriendsOfRedaxo\SearchIt\Index\Queue;
+use FriendsOfRedaxo\SearchIt\Index\Rebuild;
+use FriendsOfRedaxo\SearchIt\Index\Worker;
 use FriendsOfRedaxo\SearchIt\SearchIt;
-use rex;
 use rex_addon;
 use rex_cronjob;
 use rex_i18n;
-use rex_sql;
 
 class Reindex extends rex_cronjob
 {
     public function execute(): bool
     {
-        if (rex_addon::get('search_it')->isAvailable()) {
-            $search_it = new SearchIt();
-            $includeColumns = is_array(rex_addon::get('search_it')->getConfig('include')) ? rex_addon::get('search_it')->getConfig('include') : [];
-
-            switch ($this->getParam('action')) {
-                case 2:
-                    foreach ($includeColumns as $table => $columnArray) {
-                        foreach ($columnArray as $column) {
-                            $search_it->indexColumn($table, $column);
-                        }
-                        if (count($columnArray) > 0) {
-                            $search_it->deleteCache();
-                        }
-                    }
-                    break;
-
-                case 3:
-                    $art_sql = rex_sql::factory();
-                    $art_sql->setTable(rex::getTable('article'));
-                    if ($art_sql->select('id,clang_id')) {
-                        foreach ($art_sql->getArray() as $art) {
-                            $search_it->indexArticle($art['id'], $art['clang_id']);
-                        }
-                        $search_it->deleteCache();
-                    }
-                    break;
-
-                case 4:
-                    if (rex_addon::get('search_it')->getConfig('index_url_addon') && UrlAddon::isAvailable()) {
-                        $search_it->unindexDeletedURLs();
-                        $search_it->indexNewURLs();
-                        $search_it->indexUpdatedURLs();
-                        $search_it->deleteCache();
-                    }
-                    break;
-
-                case 1:
-                default:
-                    $search_it->generateIndex();
-                    break;
-            }
-
-            return true;
+        if (!rex_addon::get('search_it')->isAvailable()) {
+            $this->setMessage('Search it is not installed');
+            return false;
         }
 
-        $this->setMessage('Search it is not installed');
-        return false;
+        // queue the targets and process the queue right away, as far as the request allows
+        switch ($this->getParam('action')) {
+            case 2:
+                $count = Rebuild::enqueue([Rebuild::PART_COLUMNS]);
+                break;
+
+            case 3:
+                $count = Rebuild::enqueue([Rebuild::PART_ARTICLES]);
+                break;
+
+            case 4:
+                EventHandler::enqueueUrls();
+                $count = null;
+                break;
+
+            case 1:
+            default:
+                $search_it = new SearchIt();
+                if ($search_it->needsKeywordReindex()) {
+                    $search_it->deleteKeywords();
+                }
+                $count = Rebuild::enqueue();
+                break;
+        }
+
+        $messages = [];
+        if (null !== $count) {
+            $messages[] = rex_i18n::rawMsg('search_it_queue_rebuild_queued', $count);
+        }
+
+        $result = Worker::run();
+        if (!$result['started']) {
+            // the running worker processes the entries
+            $messages[] = rex_i18n::rawMsg('search_it_queue_worker_busy');
+        } else {
+            $messages[] = rex_i18n::rawMsg('search_it_queue_work_result', $result['done'], $result['failed'], Queue::countOpen());
+        }
+
+        $this->setMessage(implode(' ', $messages));
+        return true;
     }
 
     public function getTypeName(): string
