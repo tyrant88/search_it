@@ -356,6 +356,18 @@ class Worker
         $this->searchIt->indexFile('media/' . $media[0]['filename'], false, false, $id, (int) $media[0]['category_id']);
     }
 
+    /**
+     * Whether a worker is processing the queue right now, in this or in another process.
+     */
+    public static function isRunning(): bool
+    {
+        if (self::$running) {
+            return true;
+        }
+        $row = rex_sql::factory()->getArray('SELECT IS_FREE_LOCK(' . self::lockNameSql() . ') AS free', [rex::getTablePrefix()]);
+        return 1 !== (int) ($row[0]['free'] ?? 1);
+    }
+
     private static function acquireLock(): bool
     {
         $row = rex_sql::factory()->getArray('SELECT GET_LOCK(' . self::lockNameSql() . ', 0) AS acquired', [rex::getTablePrefix()]);

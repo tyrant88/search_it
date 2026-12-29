@@ -5,67 +5,10 @@
 
 
 
-#search_it_generate_log {
-    max-height: 350px;
-    overflow: auto;
-    padding: 0.3em 1em;
-    border: 1px solid #b99e33;
-    border-top: none;
-}
-
-#search_it_generate_log.index-done {
-    border-color: #3C9ED0;
-}
-
-#search_it_generate_log p {
-    color: #3C9ED0;
-}
-
-#search_it_generate_inprogress {
-    background-image: url('loading.gif');
-    background-repeat: no-repeat;
-}
-
-#search_it_generate_progressbar {
-    color: #fff;
-    font-weight: 900;
-    position: relative;
-    height: 3em;
-    line-height: 3em;
-    padding: 0 10px;
-    margin-bottom: 0;
-    background: #b99e33 url(progressbar.gif) no-repeat -5000px 0;
-}
-
-#search_it_generate_progressbar .percentage {
-    position: absolute;
-    top: 0;
-    right: 10px;
-    height: 3em;
-    line-height: 3em;
-}
-
-#search_it_generate_progressbar .duration {
-    position: absolute;
-    top: 0;
-    left: 25%;
-    height: 3em;
-    line-height: 3em;
-}
-
-#search_it_generate_progressbar .timeleft {
-    position: absolute;
-    top: 0;
-    right: 25%;
-    height: 3em;
-    line-height: 3em;
-}
-
 .search_it_formlink a {
     display: block;
     padding: 3px 5px;
 }
-
 
 #search_it_sample_wrapper {
     clear: left;
@@ -88,7 +31,6 @@
     color: #000;
 }
 
-
 #search_it_settings_form .checkbox {
     margin: 2px 0 5px;
 }
@@ -98,7 +40,6 @@
     background-color: transparent;
     color: #3bb594;
 }
-
 
 #search_it_settings_folders {
     font-family: monospace;
@@ -161,7 +102,6 @@
 
 }
 
-
 body.rex-theme-dark #search_it_sample {
     color: rgba(255, 255, 255, 0.75);
     background-color: rgba(27, 35, 44, 0.8);
@@ -172,8 +112,6 @@ body.rex-theme-dark #search_it_settings_folders {
     color: rgba(255, 255, 255, 0.75);
 }
 
-@media (prefers-color-scheme: dark) {
-
     body.rex-has-theme:not(.rex-theme-light) #search_it_sample {
         color: rgba(255, 255, 255, 0.75);
         background-color: rgba(27, 35, 44, 0.8);
@@ -183,4 +121,7 @@ body.rex-theme-dark #search_it_settings_folders {
     body.rex-has-theme:not(.rex-theme-light) #search_it_settings_folders {
         color: rgba(255, 255, 255, 0.75);
     }
+
+#search_it_queue_work .progress {
+    margin-bottom: 10px;
 }

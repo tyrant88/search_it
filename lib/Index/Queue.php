@@ -35,6 +35,9 @@ class Queue
     /** Stored in the clang column for targets without a language, NULL would defeat the unique key. */
     public const NO_CLANG = -1;
 
+    /** Error text of an entry that is being processed, it stays if the process dies. */
+    public const RESERVED_ERROR = 'Processing was started but did not finish (timeout or fatal error?)';
+
     private const MAX_REF_LENGTH = 191;
 
     /** Minutes to wait after the first, second, third ... failed attempt. */
@@ -207,7 +210,7 @@ class Queue
      */
     public static function reserve(array $job): void
     {
-        self::fail($job, 'Processing was started but did not finish (timeout or fatal error?)');
+        self::fail($job, self::RESERVED_ERROR);
     }
 
     /**
@@ -270,5 +273,99 @@ class Queue
             'SELECT COUNT(*) AS cnt FROM `' . self::getTable() . '` WHERE `attempts` >= ' . self::MAX_ATTEMPTS,
         );
         return (int) $rows[0]['cnt'];
+    }
+
+    /**
+     * Entries per type: open (still to be processed), retrying (open with at least one failed attempt)
+     * and failed (given up).
+     *
+     * @return array<string, array{open: int, retrying: int, failed: int}>
+     */
+    public static function getStats(): array
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT `type`,
+                SUM(`attempts` < ' . self::MAX_ATTEMPTS . ') AS open,
+                SUM(`attempts` > 0 AND `attempts` < ' . self::MAX_ATTEMPTS . ') AS retrying,
+                SUM(`attempts` >= ' . self::MAX_ATTEMPTS . ') AS failed
+            FROM `' . self::getTable() . '` GROUP BY `type` ORDER BY `type`',
+        );
+
+        $stats = [];
+        foreach ($rows as $row) {
+            $stats[(string) $row['type']] = ['open' => (int) $row['open'], 'retrying' => (int) $row['retrying'], 'failed' => (int) $row['failed']];
+        }
+        return $stats;
+    }
+
+    /**
+     * Seconds the oldest entry that is due has been waiting, null if nothing is due.
+     */
+    public static function getOldestDueAge(): ?int
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT TIMESTAMPDIFF(SECOND, MIN(`available_at`), NOW()) AS age FROM `' . self::getTable() . '`
+            WHERE `available_at` <= NOW() AND `attempts` < ' . self::MAX_ATTEMPTS,
+        );
+        return null === $rows[0]['age'] ? null : (int) $rows[0]['age'];
+    }
+
+    /**
+     * Entries with a failed attempt, those that were given up first.
+     *
+     * @return list<array{id: int, type: string, ref: string, clang: int, action: string, attempts: int, last_error: string, available_at: string}>
+     */
+    public static function getProblems(int $limit = 100): array
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT `id`, `type`, `ref`, `clang`, `action`, `attempts`, `last_error`, `available_at`
+            FROM `' . self::getTable() . '` WHERE `attempts` > 0
+            ORDER BY `attempts` DESC, `id` ASC LIMIT ' . max(1, $limit),
+        );
+
+        $problems = [];
+        foreach ($rows as $row) {
+            $problems[] = [
+                'id' => (int) $row['id'],
+                'type' => (string) $row['type'],
+                'ref' => (string) $row['ref'],
+                'clang' => (int) $row['clang'],
+                'action' => (string) $row['action'],
+                'attempts' => (int) $row['attempts'],
+                'last_error' => (string) $row['last_error'],
+                'available_at' => (string) $row['available_at'],
+            ];
+        }
+        return $problems;
+    }
+
+    /**
+     * Makes entries with failed attempts due again, a single one or all of them.
+     *
+     * @return int number of entries
+     */
+    public static function retry(?int $id = null): int
+    {
+        $sql = rex_sql::factory();
+        $sql->setQuery(
+            'UPDATE `' . self::getTable() . '` SET `attempts` = 0, `last_error` = NULL, `available_at` = NOW()
+            WHERE `attempts` > 0' . (null === $id ? '' : ' AND `id` = ' . $id),
+        );
+        return (int) $sql->getRows();
+    }
+
+    /**
+     * Removes entries that were given up, or a single entry.
+     *
+     * @return int number of entries
+     */
+    public static function discard(?int $id = null): int
+    {
+        $sql = rex_sql::factory();
+        $sql->setQuery(
+            'DELETE FROM `' . self::getTable() . '` WHERE '
+            . (null === $id ? '`attempts` >= ' . self::MAX_ATTEMPTS : '`attempts` > 0 AND `id` = ' . $id),
+        );
+        return (int) $sql->getRows();
     }
 }

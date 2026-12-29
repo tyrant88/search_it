@@ -6,6 +6,7 @@ use FriendsOfRedaxo\SearchIt\Helper\FileHelper;
 use FriendsOfRedaxo\SearchIt\Helper\UrlAddon;
 use rex;
 use rex_addon;
+use rex_config;
 use rex_logger;
 use rex_sql;
 use rex_sql_table;
@@ -62,6 +63,12 @@ class Rebuild
             if ($ownTransaction) {
                 $sql->commit();
             }
+            if ($complete) {
+                // basis for the progress shown in the backend
+                rex_config::set('search_it', 'rebuild_total', self::countOpen());
+                // not only at the end of the request, it may go on working for a while
+                rex_config::save();
+            }
         } catch (Throwable $e) {
             if ($ownTransaction && $sql->inTransaction()) {
                 $sql->rollBack();
@@ -81,6 +88,20 @@ class Rebuild
             'SELECT COUNT(*) AS cnt FROM `' . Queue::getTable() . '` WHERE `priority` <= ' . Queue::PRIORITY_REBUILD . ' AND `attempts` < ' . Queue::MAX_ATTEMPTS,
         );
         return (int) $rows[0]['cnt'];
+    }
+
+    /**
+     * Progress of a complete rebuild, null if none is running.
+     *
+     * @return array{total: int, open: int}|null
+     */
+    public static function getProgress(): ?array
+    {
+        $open = self::countOpen();
+        if (0 === $open) {
+            return null;
+        }
+        return ['total' => max($open, (int) rex_config::get('search_it', 'rebuild_total', 0)), 'open' => $open];
     }
 
     private static function enqueueArticles(): int

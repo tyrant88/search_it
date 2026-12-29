@@ -13,6 +13,7 @@ page:
     icon: rex-icon fa-search
     subpages:
         generate: { title: 'translate:generate', perm: "search_it[ generate ]", icon: rex-icon fa-tasks }
+        queue: { title: 'translate:queue', perm: "search_it[ generate ]", icon: rex-icon fa-list-ol }
         settings:
             title: 'translate:settings'
             perm: search_it[settings]
