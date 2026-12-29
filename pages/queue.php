@@ -51,6 +51,13 @@ if ('' !== $do) {
     }
 }
 
+// result of "process now", the page is reloaded when the browser has finished
+if (rex_get('worked_done', 'int', -1) >= 0) {
+    $workedFailed = rex_get('worked_failed', 'int', 0);
+    $message = $this->i18n('search_it_queue_worked', rex_get('worked_done', 'int'), $workedFailed);
+    echo $workedFailed > 0 ? rex_view::warning($message) : rex_view::success($message);
+}
+
 // ---------------------------------------------------------------- status
 
 $stats = Queue::getStats();
@@ -72,6 +79,24 @@ if ($running) {
     $content .= rex_view::warning($this->i18n('search_it_queue_stale', (int) floor($oldestAge / 60)));
 }
 
+if (EventHandler::isSync()) {
+    $content .= rex_view::info($this->i18n('search_it_queue_sync_active'));
+}
+
+// without the cronjob the queue is only processed while somebody works in the backend
+if (!$running && !EventHandler::isSync()) {
+    $cronjobActive = false;
+    if (rex_addon::get('cronjob')->isAvailable()) {
+        $cronjobActive = [] !== rex_sql::factory()->getArray(
+            'SELECT 1 FROM `' . rex::getTable('cronjob') . '` WHERE `type` = ? AND `status` = 1 LIMIT 1',
+            [FriendsOfRedaxo\SearchIt\Cronjob\Work::class],
+        );
+    }
+    if (!$cronjobActive) {
+        $content .= rex_view::info($this->i18n('search_it_queue_no_cronjob'));
+    }
+}
+
 if (null !== $progress) {
     $done = $progress['total'] - $progress['open'];
     $percent = (int) floor($done / $progress['total'] * 100);
@@ -82,6 +107,10 @@ if (null !== $progress) {
 
 if (0 === $open && 0 === $failed) {
     $content .= '<p>' . $this->i18n('search_it_queue_empty') . '</p>';
+    $rebuildFinished = (int) $this->getConfig('rebuild_finished');
+    if ($rebuildFinished > 0) {
+        $content .= '<p>' . $this->i18n('search_it_queue_rebuild_finished', rex_escape(rex_formatter::intlDateTime($rebuildFinished))) . '</p>';
+    }
 } else {
     $content .= '<table class="table table-striped"><thead><tr>'
         . '<th>' . $this->i18n('search_it_queue_type') . '</th>'

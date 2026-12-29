@@ -21,8 +21,9 @@
                 queueWork.find('.search_it_queue_work_status').text(text);
             };
             var queueFinish = function () {
-                // show the result in the tables of the page
-                window.location.href = window.location.href.replace(/([?&])do=[^&]*/, '$1').replace(/([?&])entry=[^&]*/, '$1');
+                // show the result in the tables of the page, together with what has been done
+                var url = window.location.href.replace(/#.*$/, '').replace(/&(do|entry|worked_done|worked_failed)=[^&]*/g, '');
+                window.location.href = url + '&worked_done=' + queueTotals.done + '&worked_failed=' + queueTotals.failed;
             };
             var queueStep = function () {
                 if (queueStop) {

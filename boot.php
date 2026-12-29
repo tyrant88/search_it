@@ -91,8 +91,8 @@ if (rex_addon::get('search_it')->getConfig('index_url_addon') == true) {
 }
 
 // work off what is left in the queue, e.g. after a request that ended with a redirect
-// the queue page shows the queue and has its own button for that
-if (!$isIndexingRequest && rex::isBackend() && rex::getUser() && 'search_it/queue' !== rex_request('page', 'string', '') && EventHandler::hasDueWork()) {
+// the queue page shows the queue and has its own button for that, in sync mode nothing runs in the background
+if (!$isIndexingRequest && rex::isBackend() && rex::getUser() && !EventHandler::isSync() && 'search_it/queue' !== rex_request('page', 'string', '') && EventHandler::hasDueWork()) {
     EventHandler::scheduleWorker();
 }
 

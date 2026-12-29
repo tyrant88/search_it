@@ -228,10 +228,15 @@ rex_extension::register('SEARCH_IT_SEARCH_EXECUTED', function(rex_extension_poin
 });
 ```
 
+## Indexierungs-Warteschlange (ab v8)
+
+Änderungen werden nicht im auslösenden Request indexiert: `EventHandler` reiht sie über `Index\Queue::add()` ein, `Index\Worker::run()` arbeitet ab (am Request-Ende per `RESPONSE_SHUTDOWN`, per Cronjob `Cronjob\Work` oder `search_it:work`). Der Index wird nie geleert, jeder Eintrag ersetzt nur sein Ziel; der Komplett-Neuaufbau (`Index\Rebuild::enqueue()`) endet mit einem Abräum-Eintrag (`SearchIt::removeOrphanedIndexEntries()`). Es gibt keine Schattentabelle mehr. `indexArticle()`, `indexColumn()` usw. bleiben synchron.
+
 ## Console-Befehle
 
 ```bash
-php redaxo/bin/console search_it:reindex      # Kompletten Index neu aufbauen
+php redaxo/bin/console search_it:reindex      # Kompletten Index neu aufbauen (einreihen + abarbeiten, --async reiht nur ein)
+php redaxo/bin/console search_it:work         # Warteschlange abarbeiten (--time=60 --items=0)
 php redaxo/bin/console search_it:clearCache    # Such-Cache leeren
 ```
 
@@ -239,6 +244,7 @@ php redaxo/bin/console search_it:clearCache    # Such-Cache leeren
 
 Im REDAXO-Backend unter Cronjob-Addon konfigurierbar:
 - **Search it: Reindex** — Neuindexierung (komplett, nur Artikel, nur Spalten, nur URLs)
+- **Search it: Warteschlange abarbeiten** — arbeitet die Indexierungs-Warteschlange ab (Intervall 1 Minute, Budget 50 s)
 - **Search it: Cache löschen** — Cache leeren
 
 ## YRewrite Multi-Domain
@@ -297,6 +303,11 @@ FriendsOfRedaxo\SearchIt\
 ├── Console\ClearCacheCommand   — Console: search_it:clearCache
 ├── Cronjob\Reindex             — Cronjob: Neuindexierung
 ├── Cronjob\ClearCache          — Cronjob: Cache leeren
+├── Cronjob\Work                — Cronjob: Warteschlange abarbeiten
+├── Console\WorkCommand         — Console: search_it:work
+├── Index\Queue                 — Warteschlange der Indexierungs-Aufgaben (Tabelle search_it_queue)
+├── Index\Worker                — arbeitet die Warteschlange ab (ein Worker, GET_LOCK)
+├── Index\Rebuild               — reiht alle Ziele für den Komplett-Neuaufbau ein
 ├── EventHandler                — REDAXO Extension Point Handler
 ├── Helper\ArticleHelper        — Artikel/Kategorie-Listen
 ├── Helper\ColognePhonetic      — Kölner Phonetik (Ähnlichkeitssuche)

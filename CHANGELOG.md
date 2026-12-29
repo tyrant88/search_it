@@ -1,5 +1,33 @@
 # Changelog
 
+## Version 8.0.0 (2026-12-29)
+
+**Breaking Changes**
+- Die automatische Indexierung läuft über eine Warteschlange: Änderungen im Backend (Slices, Artikel, Kategorien, Medien, Formulare, URL-Addon) werden eingereiht und abgearbeitet, nachdem die Seite ausgeliefert ist. Das Speichern wartet nicht mehr auf die Indexierung, der Index ist dafür erst kurz danach aktuell. Wer das bisherige Verhalten braucht, aktiviert unter „Einstellungen → Indexierung“ die Option „Änderungen sofort im Request indexieren“.
+- Für erneute Versuche, liegen gebliebene Einträge und den Neuaufbau sollte der neue Cronjob-Typ „Search it: Warteschlange abarbeiten“ angelegt werden (Intervall 1 Minute). Er wird nicht automatisch angelegt, die Seite „Warteschlange“ weist darauf hin.
+- Die schrittweise (inkrementelle) Indexierung im Backend entfällt. Ersatz ist „Jetzt abarbeiten“ auf der neuen Seite „Warteschlange“.
+- `generateIndex()` gibt 0 zurück, wenn alles abgearbeitet wurde, sonst die Zahl der noch offenen Einträge (mindestens 4). Eine nicht gefundene Seite (HTTP 404) zählt nicht mehr als Fehler, ihr Eintrag wird entfernt.
+- `EventHandler::reindexColumns()` gibt nichts mehr zurück und überschreibt damit nicht mehr den Wert des Extension Points.
+- Mindestversion REDAXO 5.13.
+
+**Neu**
+- Kompletter Neuaufbau ohne Schattentabelle: Alle Ziele werden eingereiht, jeder Eintrag ersetzt nur sein Ziel, am Ende werden verwaiste Einträge entfernt. Der Index wird nie geleert, die Suche funktioniert durchgehend, Änderungen aus der Redaktion haben Vorrang. Die FULLTEXT-Indizes bleiben bestehen.
+- Backend-Seite „Warteschlange“: offene und fehlgeschlagene Einträge, Fortschritt eines Neuaufbaus, „Jetzt abarbeiten“, „Komplett-Neuaufbau starten“, fehlgeschlagene Einträge erneut versuchen oder verwerfen.
+- Console: `search_it:work [--time=60] [--items=0]` arbeitet die Warteschlange ab, `search_it:reindex --async` reiht den Neuaufbau nur ein.
+- Fehlgeschlagene Einträge werden nach 1, 5 und 30 Minuten erneut versucht und nach fünf Versuchen aufgegeben. Der bisherige Index-Eintrag bleibt bei einem Fehler erhalten.
+- Beim Hochladen und Ändern einer Datei im Medienpool wird auch ihr Inhalt indexiert, wenn der Medienpool indexiert wird. Bisher geschah das nur beim Neuaufbau.
+- `SearchIt::removeOrphanedIndexEntries()`, `unindexColumnRow()`, `unindexFile()`, `unindexMediaFile()`, `getLastIndexError()`.
+- Eigene Einträge: `FriendsOfRedaxo\SearchIt\Index\Queue::add()`.
+
+**Fixes**
+- `indexArticle()`, `indexURL()`, `indexColumn()` und `indexFile()` ersetzen den alten Eintrag in einer Transaktion, statt ihn vorab zu löschen. Schlägt der Abruf fehl, bleibt der alte Eintrag stehen.
+- `indexFile()` erkennt fehlende Dateien, bisher landeten sie als leerer Eintrag im Index.
+- `indexURL()` schrieb nach einem Socket-Fehler einen leeren Eintrag und meldete Erfolg.
+- Eine Mediendatei, die die Kategorie gewechselt hat, wurde doppelt indexiert.
+- Ausgeschlossene und offline geschaltete Artikel werden beim Indexieren aus dem Index entfernt.
+- `unindexDeletedColumnRows()` gleicht `rex_article` über `id` statt `pid` ab.
+- Beim Update werden liegen gebliebene Tabellen `…search_it_index_shadow` und `…_old` aus abgebrochenen Neuaufbauten entfernt.
+
 ## Version 7.4.0 (2026-11-30)
 - Neu: Einstellung „Verbindungsoptionen → Hostnamen“ (`proxy_ignore`). Für die dort eingetragenen Hostnamen (kommagetrennt, z. B. `localhost,127.0.0.1`) ignoriert Search it beim Indexieren den in der `config.yml` gesetzten `socket_proxy` und ruft die Seiten direkt ab. Hilfreich bei lokaler Entwicklung hinter einem Pflicht-Proxy. Die Einstellung ist standardmäßig leer, ohne Eintrag ändert sich nichts. thx @KuehhornIT (#491)
 - Verständlichere Meldung nach dem kompletten Neuaufbau, wenn einzelne Seiten nicht indexiert werden konnten (z. B. HTTP 404): Statt „Fehler bei der Indexierung“ weist die Meldung darauf hin, dass der Index bis auf diese Seiten aufgebaut wurde.

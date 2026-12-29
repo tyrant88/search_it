@@ -23,7 +23,7 @@ use Throwable;
  */
 class EventHandler
 {
-    /** Seconds a request may spend on the queue after its response has been sent. */
+    /** Default for the seconds a request may spend on the queue after its response has been sent. */
     private const REQUEST_SECONDS = 20;
 
     private static bool $workerScheduled = false;
@@ -237,7 +237,12 @@ class EventHandler
                 self::enqueueUrls();
             }
 
-            Worker::run(self::REQUEST_SECONDS);
+            if (self::isSync()) {
+                // a rebuild is left to the cronjob, the console or the queue page
+                Worker::run(0, 0, Queue::PRIORITY_EDIT);
+            } else {
+                Worker::run(self::getRequestSeconds());
+            }
         } catch (Throwable $e) {
             rex_logger::logException($e);
         }
@@ -255,7 +260,31 @@ class EventHandler
             return;
         }
 
+        if (self::isSync()) {
+            // index right away, within the request that made the change
+            try {
+                Worker::run(0, 0, Queue::PRIORITY_EDIT);
+            } catch (Throwable $e) {
+                rex_logger::logException($e);
+            }
+            return;
+        }
+
         self::scheduleWorker();
+    }
+
+    /**
+     * Whether changes are indexed within the request instead of after its response has been sent.
+     */
+    public static function isSync(): bool
+    {
+        return (bool) rex_addon::get('search_it')->getConfig('index_sync');
+    }
+
+    private static function getRequestSeconds(): int
+    {
+        $seconds = (int) rex_addon::get('search_it')->getConfig('queue_request_seconds');
+        return $seconds > 0 ? min($seconds, 300) : self::REQUEST_SECONDS;
     }
 
     /**

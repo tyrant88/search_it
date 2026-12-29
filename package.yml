@@ -1,5 +1,5 @@
 package: search_it
-version: '7.4.0'
+version: '8.0.0'
 author: Friends Of REDAXO
 supportpage: https://github.com/FriendsOfREDAXO/search_it
 
@@ -42,7 +42,7 @@ console_commands:
     search_it:work: FriendsOfRedaxo\SearchIt\Console\WorkCommand
 
 requires:
-    redaxo: '^5.6.0'
+    redaxo: '^5.13.0'
     php: '>=8.1'
     php_extensions:
         - gd

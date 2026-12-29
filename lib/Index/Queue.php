@@ -140,14 +140,17 @@ class Queue
     /**
      * Returns the next entries that are due, most urgent first. Failed entries are skipped.
      *
+     * @param int|null $minPriority only entries with at least this priority
+     *
      * @return list<array{id: int, type: string, ref: string, clang: int, action: string, priority: int, revision: int, attempts: int}>
      */
-    public static function next(int $limit): array
+    public static function next(int $limit, ?int $minPriority = null): array
     {
         $rows = rex_sql::factory()->getArray(
             'SELECT `id`, `type`, `ref`, `clang`, `action`, `priority`, `revision`, `attempts`
             FROM `' . self::getTable() . '`
-            WHERE `available_at` <= NOW() AND `attempts` < ' . self::MAX_ATTEMPTS . '
+            WHERE `available_at` <= NOW() AND `attempts` < ' . self::MAX_ATTEMPTS
+            . (null === $minPriority ? '' : ' AND `priority` >= ' . $minPriority) . '
             ORDER BY `priority` DESC, `id` ASC
             LIMIT ' . max(1, $limit),
         );

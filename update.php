@@ -26,4 +26,8 @@ if (rex_sql_table::get(rex::getTable('search_it_keywords'))->exists() && !rex_sq
     ->ensureColumn(new \rex_sql_column('lastindexed', 'VARCHAR(255)', TRUE))
     ->alter();
 
+// tables left behind by a rebuild of version 7.2 to 7.4 that was interrupted
+$indexTable = rex::getTable(rex::getTempPrefix() . 'search_it_index');
+rex_sql::factory()->setQuery('DROP TABLE IF EXISTS `' . $indexTable . '_shadow`, `' . $indexTable . '_old`');
+
 $addon->includeFile(__DIR__ . '/install.php');

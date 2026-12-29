@@ -13,7 +13,8 @@ Der alte Klassenname `search_it` funktioniert weiterhin (deprecated).
  Methode                                                                                                      | Erläuterung
 --------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------
  `__construct(int\|false $clang = false, bool $loadSettings = true, bool $useStopwords = true)`               | Konstruktor
- `generateIndex(): void`                                                                                       | Erstellt den kompletten Index neu.
+ `generateIndex(): int`                                                                                        | Baut den kompletten Index über die Warteschlange neu auf und arbeitet sie ab. Gibt 0 zurück, sonst die Zahl der noch offenen Einträge (mindestens 4).
+ `removeOrphanedIndexEntries(): int`                                                                           | Entfernt Index-Einträge, deren Ziel es nicht mehr gibt oder das nicht mehr indexiert werden soll.
  `indexArticle(int $id, int\|false $clang = false): int`                                                      | Indexiert einen bestimmten Artikel.
  `unindexArticle(int $id, int\|false $clang = false): void`                                                   | Entfernt einen Artikel aus dem Index.
  `indexColumn(string $table, string $column, string\|false $idcol = false, int\|false $id = false, ...): int\|false` | Indexiert eine bestimmte Datenbankspalte.

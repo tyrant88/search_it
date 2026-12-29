@@ -12,6 +12,8 @@ if (rex_post('config-submit', 'boolean')) {
         ['automaticindex', 'bool'],
         ['reindex_cols_onforms', 'bool'],
         ['index_url_addon', 'bool'],
+        ['index_sync', 'bool'],
+        ['queue_request_seconds', 'int'],
 
         ['index_without_ssl_verification', 'bool'],
         ['index_host', 'string'],
@@ -100,6 +102,25 @@ $content3[] = search_it_getSettingsFormSection(
         ],
         $url_checkbox
         ,
+        [
+            'type' => 'directoutput',
+            'output' => '<h3>' . $this->i18n('search_it_settings_queue_title') . '</h3><p>' . $this->i18n('search_it_settings_queue_text') . '</p>',
+        ],
+        [
+            'type' => 'string',
+            'id' => 'search_it_queue_request_seconds',
+            'name' => 'search_config[queue_request_seconds]',
+            'label' => $this->i18n('search_it_settings_queue_request_seconds_label'),
+            'value' => (int) $this->getConfig('queue_request_seconds') > 0 ? (int) $this->getConfig('queue_request_seconds') : 20,
+        ],
+        [
+            'type' => 'checkbox',
+            'id' => 'search_it_index_sync',
+            'name' => 'search_config[index_sync]',
+            'label' => $this->i18n('search_it_settings_index_sync_label'),
+            'value' => '1',
+            'checked' => $this->getConfig('index_sync')
+        ],
         [
             'type' => 'checkbox',
             'id' => 'search_it_logging_articles',

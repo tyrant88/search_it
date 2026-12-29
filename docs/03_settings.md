@@ -24,11 +24,23 @@ werden.
 
  Aktion                       | Erläuterung                                                                                                                                                                                                     
 ------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Index vollständig erstellen  | Die Index-Tabelle wird gelöscht und neu aufgebaut.                                                                                                                                                              
- Index schrittweise erstellen | Führt die Indexierung in mehreren Schritten aus, um die Skriptlaufzeit (max_execution_time) gering zu halten. Artikel und Medien werden einzeln indexiert, Datenbankeinträge in 100er-Schriten.                 
+ Zur Warteschlange            | Der Index wird über die Warteschlange neu aufgebaut („Komplett-Neuaufbau starten“). Er wird dabei nicht geleert, die Suche funktioniert währenddessen weiter. Siehe [Indexierung](02_index.md).
  Suchcache löschen            | Wenn eine Neuindexierung nicht erforderlich ist, kann auch ausschließlich der Cache gelöscht werden.                                                                                                            
  Keyword-Index leeren         | Löscht alle Keywords, die bei der Indexierung oder über Suchanfragen gesammelt wurden. Da diese Keywords z. B. für die Ähnlichkeitssuche gebraucht werden, sollten diese nur in Ausnahmefällen gelöscht werden. 
  Statistik löschen            | Setzt die Statistik zurück. Die Anzahl aller gesuchten Begriffe wird auf 0 gesetzt.                                                                                                                             
+
+<a name="warteschlange"></a>
+
+## Warteschlange
+
+Zeigt die offenen und fehlgeschlagenen Einträge der Indexierungs-Warteschlange
+und den Fortschritt eines Neuaufbaus.
+
+ Aktion                      | Erläuterung
+-----------------------------|----------------------------------------------------------------------------------------------------------------
+ Jetzt abarbeiten            | Arbeitet die Warteschlange im Browser ab, mit Fortschrittsanzeige.
+ Komplett-Neuaufbau starten  | Reiht alle Inhalte für den Neuaufbau ein. Abgearbeitet wird über „Jetzt abarbeiten“, den Cronjob oder die Console.
+ erneut versuchen / verwerfen | Für Einträge mit Fehlern, einzeln oder für alle.
 
 <a name="einstellungen"></a>
 

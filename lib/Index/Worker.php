@@ -7,6 +7,7 @@ use FriendsOfRedaxo\SearchIt\SearchIt;
 use InvalidArgumentException;
 use rex;
 use rex_addon;
+use rex_config;
 use rex_sql;
 use rex_sql_table;
 use RuntimeException;
@@ -37,11 +38,12 @@ class Worker
      *
      * @param int $maxSeconds time budget, 0 for no limit; a task that has been started is always finished
      * @param int $maxItems maximum number of tasks, 0 for no limit
+     * @param int|null $minPriority only tasks with at least this priority, e.g. to leave a rebuild to the cronjob
      *
      * @return array{started: bool, done: int, failed: int}
      *      started is false if another worker is already running
      */
-    public static function run(int $maxSeconds = 0, int $maxItems = 0): array
+    public static function run(int $maxSeconds = 0, int $maxItems = 0, ?int $minPriority = null): array
     {
         $result = ['started' => false, 'done' => 0, 'failed' => 0];
 
@@ -61,7 +63,7 @@ class Worker
             $completed = null;
 
             do {
-                $jobs = Queue::next(self::BATCH_SIZE);
+                $jobs = Queue::next(self::BATCH_SIZE, $minPriority);
                 foreach ($jobs as $job) {
                     if ($maxItems > 0 && $items >= $maxItems) {
                         break 2;
@@ -162,6 +164,8 @@ class Worker
                     return false;
                 }
                 $this->searchIt->removeOrphanedIndexEntries();
+                // shown in the backend, the queue is empty once a rebuild is done
+                rex_config::set('search_it', 'rebuild_finished', time());
                 break;
 
             default:

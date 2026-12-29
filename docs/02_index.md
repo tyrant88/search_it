@@ -16,27 +16,82 @@ Datenquellen" können auch nicht im Frontend sichtbare Inhalte indexiert werden.
 
 ## Automatisch indexieren / Index erneuern
 
-Eine Automatisch De-(Indexierung) erfolgt im Moment mit folgenden
-Extension-Points:
+Seit Version 8 indexiert `Search it` Änderungen nicht mehr in dem Request, der
+sie auslöst. Die Änderung wird in eine **Warteschlange** eingereiht und
+abgearbeitet, nachdem die Seite ausgeliefert ist. Das Speichern im Backend
+wartet damit nicht mehr auf die Indexierung.
 
- Extension Point                                       | Erläuterung                                                                                                    
--------------------------------------------------------|----------------------------------------------------------------------------------------------------------------
- ART_DELETED                                           | Wenn ein Artikel gelöscht wird, wird er aus dem Suchcache entfernt.                                            
- ART_META_UPDATED, ART_ADDED, CAT_UPDATED, ART_UPDATED | Wenn Metainfos geändert wurden, werden alle ausgewählten DB-Spalten aus der Tabelle rex_article neu indexiert. 
- ART_STATUS                                            | Ein Artikel, der offline geschaltet wird, wird deindexiert, bei online indexiert.                              
- CAT_DELETED                                           | Ausgabe einer Meldung, dass der Index erneuert werden muss.                                                    
- CAT_STATUS, CAT_ADDED                                 | Eine Kategorie, die offline geschaltet wird, wird deindexiert, bei online indexiert.                           
- MEDIA_ADDED, MEDIA_UPDATED                            | Wenn ein Medium hinzugefügt wurde, werden alle ausgewählten DB-Spalten aus der Tabelle rex_file neu indexiert. 
- SLICE_ADDED, SLICE_DELETED, SLICE_UPDATED             | Der Artikel wird neu indexiert                                                                                 
+Eingereiht wird bei folgenden Extension-Points:
 
-### Reindexierung von Artikeln via Cronjob
+ Extension Point                                       | Eintrag in der Warteschlange
+-------------------------------------------------------|------------------------------------------------------------------------------------------------
+ SLICE_ADDED, SLICE_DELETED, SLICE_UPDATED             | Der Artikel wird neu indexiert.
+ ART_STATUS                                            | Ein Artikel, der offline geschaltet wird, wird aus dem Index entfernt, bei online indexiert.
+ ART_DELETED                                           | Der Artikel wird aus dem Index entfernt.
+ ART_META_UPDATED, ART_ADDED, ART_UPDATED, CAT_ADDED, CAT_UPDATED | Die ausgewählten DB-Spalten der Tabelle rex_article werden für diesen Artikel neu indexiert.
+ CAT_STATUS                                            | Alle Artikel der Kategorie werden indexiert bzw. aus dem Index entfernt.
+ MEDIA_ADDED, MEDIA_UPDATED                            | Die ausgewählten DB-Spalten der Tabelle rex_media und, wenn der Medienpool indexiert wird, der Inhalt der Datei.
+ MEDIA_DELETED                                         | Die Einträge des Mediums werden sofort entfernt.
+ REX_FORM_SAVED, YFORM_SAVED, YFORM_DATA_DELETED       | Der gespeicherte bzw. gelöschte Datensatz (Einstellung „Reindexieren aller Spalten …“).
+ URL_TABLE_UPDATED                                     | Neue, geänderte und entfernte URLs des URL-Addons.
 
-`Search it` fügt ein eigenes Cronjob-Profil hinzu, das sich im Cronjob-AddOn
-zeitgesteuert ausführen lässt. Um diese Funktion zu nutzen, muss ein neuer
-Cronjob des Typs `Search it: Reindexieren` ausgewählt werden.
+Mehrere Änderungen am selben Ziel werden zu einem Eintrag zusammengefasst.
 
-Um URLs des URL-Addons automatisch neu zu indexieren, muss der Cronjob erstellt
-sein, da aktuell keine Extension Points existieren.
+### Wer arbeitet die Warteschlange ab?
+
+Es läuft immer nur ein Prozess gleichzeitig, weitere Aufrufe beenden sich sofort.
+
+1. **Der Request, der etwas einreiht**, arbeitet nach dem Ausliefern der Seite
+   ab (Standard: bis zu 20 Sekunden, einstellbar unter `Einstellungen` >
+   `Indexierung`). Jeder weitere Backend-Aufruf holt Fälliges ab.
+2. **Cronjob `Search it: Warteschlange abarbeiten`** (Cronjob-AddOn): Intervall
+   eine Minute, Zeitbudget 50 Sekunden. Er übernimmt Reste, erneute Versuche und
+   den Neuaufbau. **Der Cronjob wird nicht automatisch angelegt** und sollte
+   auf jeder Installation eingerichtet werden.
+3. **Console:** `php redaxo/bin/console search_it:work [--time=60] [--items=0]`
+
+Schlägt ein Eintrag fehl (z. B. weil die Seite nicht abrufbar ist), bleibt der
+bisherige Index-Eintrag erhalten. Der Eintrag wird nach 1, 5 und 30 Minuten
+erneut versucht und nach fünf Versuchen aufgegeben. Unter `Search it` >
+`Warteschlange` stehen die offenen und fehlgeschlagenen Einträge, dort lassen
+sie sich erneut versuchen oder verwerfen.
+
+### Index komplett neu aufbauen
+
+Der Neuaufbau läuft ebenfalls über die Warteschlange. Der Index wird dabei
+**nicht geleert**: Jeder Eintrag ersetzt nur sein Ziel, am Ende werden Einträge
+entfernt, deren Ziel es nicht mehr gibt. Die Suche funktioniert währenddessen
+durchgehend, Änderungen aus der Redaktion kommen vor dem Neuaufbau an die Reihe.
+
+- Backend: `Search it` > `Warteschlange` > `Komplett-Neuaufbau starten` reiht
+  ein, `Jetzt abarbeiten` arbeitet im Browser ab.
+- Console: `search_it:reindex` reiht ein und arbeitet bis zum Ende ab,
+  `search_it:reindex --async` reiht nur ein.
+- Cronjob `Search it: Reindexieren` reiht ein und arbeitet ab.
+- PHP: `(new SearchIt())->generateIndex()` reiht ein und arbeitet ab.
+
+Die schrittweise Indexierung aus früheren Versionen gibt es nicht mehr.
+
+### Änderungen sofort indexieren
+
+Für Umgebungen, in denen nach dem Ausliefern der Seite nichts mehr verarbeitet
+werden kann, lässt sich unter `Einstellungen` > `Indexierung` die Option
+„Änderungen sofort im Request indexieren“ aktivieren. Änderungen werden dann
+wie vor Version 8 im auslösenden Request indexiert. Ein Neuaufbau läuft auch
+dann über Cronjob, Console oder `Jetzt abarbeiten`.
+
+### Eigene Einträge einreihen
+
+```php
+use FriendsOfRedaxo\SearchIt\Index\Queue;
+
+Queue::add(Queue::TYPE_ARTICLE, $articleId, $clangId);                      // Artikel
+Queue::add(Queue::TYPE_COLUMN, Queue::columnRef('rex_meine_tabelle', $id)); // Datensatz
+Queue::add(Queue::TYPE_ARTICLE, $articleId, null, Queue::ACTION_REMOVE);    // aus dem Index entfernen
+```
+
+Die Methoden `indexArticle()`, `indexColumn()`, `indexFile()` und `indexURL()`
+arbeiten weiterhin sofort und ohne Warteschlange.
 
 ### Reindexierung von URLs aus dem URL-Addon
 
