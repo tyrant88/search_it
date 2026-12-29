@@ -279,22 +279,10 @@ class Worker
             return;
         }
 
-        $sql = rex_sql::factory();
-        $rows = $sql->getArray(
-            'SELECT DISTINCT ' . $sql->escapeIdentifier($idColumn) . ' AS id FROM ' . $sql->escapeIdentifier($table)
-            . ' WHERE ' . $sql->escapeIdentifier($idColumn) . ' BETWEEN ? AND ?',
-            $range,
-        );
-
         // one commit for the whole range, indexColumn() joins the open transaction
-        $this->transactional(function () use ($rows, $columns, $table, $idColumn): void {
-            foreach ($rows as $row) {
-                if ((int) $row['id'] <= 0) {
-                    continue;
-                }
-                foreach ($columns as $column) {
-                    $this->searchIt->indexColumn($table, $column, $idColumn, (int) $row['id']);
-                }
+        $this->transactional(function () use ($range, $columns, $table, $idColumn): void {
+            foreach ($columns as $column) {
+                $this->searchIt->indexColumn($table, $column, $idColumn, $range);
             }
         });
     }

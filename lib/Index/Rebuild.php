@@ -106,8 +106,11 @@ class Rebuild
 
     private static function enqueueArticles(): int
     {
-        // articles that must not be indexed are queued too, processing them removes their entry
-        $rows = rex_sql::factory()->getArray('SELECT `id`, `clang_id` FROM `' . rex::getTable('article') . '` ORDER BY `id`, `clang_id`');
+        // offline articles are not queued one by one, the cleanup removes their entries
+        $where = rex_addon::get('search_it')->getConfig('indexoffline') ? '`status` IN (0, 1)' : '`status` = 1';
+        $rows = rex_sql::factory()->getArray(
+            'SELECT `id`, `clang_id` FROM `' . rex::getTable('article') . '` WHERE ' . $where . ' ORDER BY `id`, `clang_id`',
+        );
         foreach ($rows as $row) {
             self::add(Queue::TYPE_ARTICLE, (int) $row['id'], (int) $row['clang_id']);
         }

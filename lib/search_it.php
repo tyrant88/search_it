@@ -229,6 +229,22 @@ class SearchIt
         }
 
         try {
+            if (null !== $data) {
+                // an unchanged entry stays: rewriting it would only cost time in the FULLTEXT indexes
+                $select = rex_sql::factory();
+                $select->setTable($this->getIndexTable());
+                $select->setWhere($where);
+                $select->select('*');
+                $old = $select->getArray();
+                if (1 === count($old) && $this->isSameIndexEntry($old[0], $data)) {
+                    $this->touchIndexEntries([(int) $old[0]['id']], (string) ($data['lastindexed'] ?? date(DATE_W3C, time())));
+                    if ($ownTransaction) {
+                        $sql->commit();
+                    }
+                    return;
+                }
+            }
+
             $delete = rex_sql::factory();
             $delete->setTable($this->getIndexTable());
             $delete->setWhere($where);
@@ -249,6 +265,37 @@ class SearchIt
                 $sql->rollBack();
             }
             throw $e;
+        }
+    }
+
+    /**
+     * Whether an index row already holds exactly the given values, apart from the time of indexing.
+     */
+    private function isSameIndexEntry(array $old, array $data): bool
+    {
+        foreach ($data as $key => $value) {
+            if ('lastindexed' === $key) {
+                continue;
+            }
+            if (!array_key_exists($key, $old) || (string) ($old[$key] ?? '') !== (string) ($value ?? '')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Marks unchanged index rows as indexed just now.
+     *
+     * @param list<int> $ids
+     */
+    private function touchIndexEntries(array $ids, string $lastindexed): void
+    {
+        foreach (array_chunk($ids, 500) as $chunk) {
+            rex_sql::factory()->setQuery(
+                'UPDATE `' . $this->getIndexTable() . '` SET lastindexed = ? WHERE id IN (' . implode(',', array_map('intval', $chunk)) . ')',
+                [$lastindexed],
+            );
         }
     }
 
@@ -1068,14 +1115,14 @@ class SearchIt
      * @param string $_table
      * @param mixed $_column
      * @param mixed $_idcol
-     * @param mixed $_id
+     * @param int|array{0: int, 1: int}|false $_id id of a single row, or [from, to] for all rows with an id in this range
      * @param mixed $_start
      * @param mixed $_count
      * @param mixed $clearCache
      *
      * @return int
      */
-    public function indexColumn(string $_table, string $_column, string|false $_idcol = false, int|false $_id = false, int|false $_start = false, int|false $_count = false, bool $clearCache = false): int
+    public function indexColumn(string $_table, string $_column, string|false $_idcol = false, int|array|false $_id = false, int|false $_start = false, int|false $_count = false, bool $clearCache = false): int
     {
         $sqltest = rex_sql_table::get($_table);
         if (!$sqltest->exists()) {
@@ -1090,7 +1137,14 @@ class SearchIt
         $delete = rex_sql::factory();
         $delete->setTable($this->getIndexTable());
 
-        $where = sprintf(" `ftable` = '%s' AND `fcolumn` = '%s' AND `texttype` = 'db_column'", $_table, $_column);
+        // a range of ids: the rows are read with one query and their old entries are replaced together
+        $idRange = is_string($_idcol) && is_array($_id) ? [(int) ($_id[0] ?? 0), (int) ($_id[1] ?? 0)] : null;
+        if (is_array($_id)) {
+            $_id = false;
+        }
+
+        $deleteWhere = sprintf(" `ftable` = '%s' AND `fcolumn` = '%s' AND `texttype` = 'db_column'", $_table, $_column);
+        $where = $deleteWhere;
         if (is_string($_idcol) and ($_id !== false)) {
             $where .= sprintf(" AND fid = '%d'", $_id);
         }
@@ -1110,7 +1164,9 @@ class SearchIt
         $sql->setTable($_table);
 
         $where = '1 ';
-        if (is_string($_idcol) and $_id) {
+        if (null !== $idRange) {
+            $where .= sprintf(' AND (`%s` BETWEEN %d AND %d)', $_idcol, $idRange[0], $idRange[1]);
+        } elseif (is_string($_idcol) and $_id) {
             $where .= sprintf(' AND (%s = %d)', $_idcol, $_id);
         } elseif (is_numeric($_start) and is_numeric($_count)) {
             if (count($primaryKeys) > 0) {
@@ -1135,7 +1191,25 @@ class SearchIt
 
             try {
                 // delete from index, in the same transaction as the new rows: a single row is replaced at once
-                if ($_start === false || $_start == 0) {
+                // range of ids: old entries by row, unchanged ones stay, the others are deleted after the loop
+                $oldEntries = [];
+                $unchangedIds = [];
+                if (null !== $idRange) {
+                    // compared as strings, so the index on fid is used; entries of deleted rows are left to the cleanup
+                    $fids = [];
+                    foreach ($sql->getArray() as $row) {
+                        $fids[(string) $row[$_idcol]] = true;
+                    }
+                    if ([] !== $fids) {
+                        $old = rex_sql::factory()->getArray(
+                            'SELECT * FROM `' . $this->getIndexTable() . '` WHERE ' . $deleteWhere
+                            . ' AND fid IN (' . $delete->in(array_map('strval', array_keys($fids))) . ')',
+                        );
+                        foreach ($old as $oldRow) {
+                            $oldEntries[$oldRow['fid'] . '|' . ($oldRow['clang'] ?? '')][] = $oldRow;
+                        }
+                    }
+                } elseif ($_start === false || $_start == 0) {
                     $delete->delete();
                 }
 
@@ -1225,6 +1299,17 @@ class SearchIt
                             $indexData['teaser'] = $teaser ? $this->getTeaserText($this->getPlaintext($rex_article->getArticle())) : '';
                         }
 
+                        if (null !== $idRange) {
+                            $oldKey = $indexData['fid'] . '|' . ($indexData['clang'] ?? '');
+                            if (isset($oldEntries[$oldKey]) && 1 === count($oldEntries[$oldKey]) && $this->isSameIndexEntry($oldEntries[$oldKey][0], $indexData)) {
+                                // an unchanged entry stays: rewriting it would only cost time in the FULLTEXT indexes
+                                $unchangedIds[] = (int) $oldEntries[$oldKey][0]['id'];
+                                unset($oldEntries[$oldKey]);
+                                ++$count;
+                                continue;
+                            }
+                        }
+
                         $insert->setTable($this->getIndexTable());
                         $insert->setValues($indexData);
                         $insert->insert();
@@ -1237,6 +1322,20 @@ class SearchIt
                             $transaction->beginTransaction();
                         }
                     }
+                }
+
+                if (null !== $idRange) {
+                    // what is left was replaced by a new entry or must not be indexed any more
+                    $obsoleteIds = [];
+                    foreach ($oldEntries as $oldRows) {
+                        foreach ($oldRows as $oldRow) {
+                            $obsoleteIds[] = (int) $oldRow['id'];
+                        }
+                    }
+                    foreach (array_chunk($obsoleteIds, 500) as $chunk) {
+                        rex_sql::factory()->setQuery('DELETE FROM `' . $this->getIndexTable() . '` WHERE id IN (' . implode(',', $chunk) . ')');
+                    }
+                    $this->touchIndexEntries($unchangedIds, date(DATE_W3C, time()));
                 }
 
                 if ($ownTransaction) {

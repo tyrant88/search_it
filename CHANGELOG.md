@@ -13,6 +13,8 @@
 **Neu**
 - Kompletter Neuaufbau ohne Schattentabelle: Alle Ziele werden eingereiht, jeder Eintrag ersetzt nur sein Ziel, am Ende werden verwaiste Einträge entfernt. Der Index wird nie geleert, die Suche funktioniert durchgehend, Änderungen aus der Redaktion haben Vorrang. Die FULLTEXT-Indizes bleiben bestehen.
 - Backend-Seite „Warteschlange“: offene und fehlgeschlagene Einträge, Fortschritt eines Neuaufbaus, „Jetzt abarbeiten“, „Komplett-Neuaufbau starten“, fehlgeschlagene Einträge erneut versuchen oder verwerfen.
+- Unveränderte Einträge bleiben beim erneuten Indexieren stehen und bekommen nur einen neuen Zeitstempel. Ein Neuaufbau, bei dem sich wenig geändert hat, ist dadurch deutlich schneller, und der Such-Cache zu diesen Einträgen bleibt gültig.
+- `indexColumn()` nimmt als `$_id` auch einen Bereich `[von, bis]` und indexiert alle Zeilen dieses ID-Bereichs mit einer Abfrage.
 - Console: `search_it:work [--time=60] [--items=0]` arbeitet die Warteschlange ab, `search_it:reindex --async` reiht den Neuaufbau nur ein.
 - Fehlgeschlagene Einträge werden nach 1, 5 und 30 Minuten erneut versucht und nach fünf Versuchen aufgegeben. Der bisherige Index-Eintrag bleibt bei einem Fehler erhalten.
 - Beim Hochladen und Ändern einer Datei im Medienpool wird auch ihr Inhalt indexiert, wenn der Medienpool indexiert wird. Bisher geschah das nur beim Neuaufbau.
