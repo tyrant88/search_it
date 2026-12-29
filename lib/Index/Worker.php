@@ -177,16 +177,40 @@ class Worker
     /**
      * Indexes all configured columns of one table row.
      */
+    /**
+     * Column that identifies a row of the table in the index, null if rows cannot be addressed one by one.
+     */
+    public static function rowIdColumn(string $table): ?string
+    {
+        if (rex::getTable('article') === $table) {
+            return 'id';
+        }
+        $primaryKey = rex_sql_table::get($table)->getPrimaryKey();
+        if (!is_array($primaryKey) || 1 !== count($primaryKey)) {
+            return null;
+        }
+        return $primaryKey[0];
+    }
+
+    /**
+     * @param string $ref "table|id" for a single row, the table name alone for all rows of the table
+     */
     private function processColumn(string $ref, bool $remove): void
     {
         $parts = explode('|', $ref, 2);
-        if (2 !== count($parts) || '' === $parts[0] || '' === $parts[1]) {
+        $table = $parts[0];
+        $id = $parts[1] ?? null;
+        if ('' === $table || '' === $id) {
             throw new InvalidArgumentException('Invalid column reference "' . $ref . '"');
         }
-        [$table, $id] = $parts;
 
         $include = rex_addon::get('search_it')->getConfig('include');
         $columns = is_array($include) && isset($include[$table]) && is_array($include[$table]) ? $include[$table] : [];
+
+        if (null === $id) {
+            $this->processTable($table, $columns, $remove);
+            return;
+        }
 
         // a table that is no longer configured or no longer exists leaves nothing to index
         if ($remove || [] === $columns || !rex_sql_table::get($table)->exists()) {
@@ -194,18 +218,33 @@ class Worker
             return;
         }
 
-        if (rex::getTable('article') === $table) {
-            $idColumn = 'id';
-        } else {
-            $primaryKey = rex_sql_table::get($table)->getPrimaryKey();
-            if (!is_array($primaryKey) || 1 !== count($primaryKey)) {
-                throw new RuntimeException('Table "' . $table . '" has no single-column primary key, its rows cannot be indexed one by one');
-            }
-            $idColumn = $primaryKey[0];
+        $idColumn = self::rowIdColumn($table);
+        if (null === $idColumn) {
+            throw new RuntimeException('Table "' . $table . '" has no single-column primary key, its rows cannot be indexed one by one');
         }
 
         foreach ($columns as $column) {
             $this->searchIt->indexColumn($table, $column, $idColumn, (int) $id);
+        }
+    }
+
+    /**
+     * Indexes all rows of a table, for changes that cannot be narrowed down to a single row.
+     *
+     * @param list<string> $columns
+     */
+    private function processTable(string $table, array $columns, bool $remove): void
+    {
+        if ($remove || [] === $columns || !rex_sql_table::get($table)->exists()) {
+            $sql = rex_sql::factory();
+            $sql->setTable(rex::getTable(rex::getTempPrefix() . 'search_it_index'));
+            $sql->setWhere(['ftable' => $table, 'texttype' => 'db_column']);
+            $sql->delete();
+            return;
+        }
+
+        foreach ($columns as $column) {
+            $this->searchIt->indexColumn($table, $column);
         }
     }
 

@@ -5,6 +5,7 @@ namespace FriendsOfRedaxo\SearchIt\Index;
 use InvalidArgumentException;
 use rex;
 use rex_sql;
+use Throwable;
 
 /**
  * Persistent queue of indexing tasks.
@@ -88,6 +89,49 @@ class Queue
                 'priority_new' => $priority,
             ],
         );
+    }
+
+    /**
+     * Adds a task for each reference, see add().
+     *
+     * @param list<int|string> $refs
+     */
+    public static function addMany(string $type, array $refs, ?int $clang = null, string $action = self::ACTION_INDEX, int $priority = self::PRIORITY_EDIT): void
+    {
+        if ([] === $refs) {
+            return;
+        }
+
+        // one commit for all rows instead of one per row
+        $sql = rex_sql::factory();
+        $ownTransaction = !$sql->inTransaction();
+        if ($ownTransaction) {
+            $sql->beginTransaction();
+        }
+        try {
+            foreach ($refs as $ref) {
+                self::add($type, $ref, $clang, $action, $priority);
+            }
+            if ($ownTransaction) {
+                $sql->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownTransaction) {
+                $sql->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Whether at least one entry is waiting to be processed right now.
+     */
+    public static function hasDue(): bool
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT 1 FROM `' . self::getTable() . '` WHERE `available_at` <= NOW() AND `attempts` < ' . self::MAX_ATTEMPTS . ' LIMIT 1',
+        );
+        return [] !== $rows;
     }
 
     /**

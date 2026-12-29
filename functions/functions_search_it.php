@@ -119,7 +119,7 @@ function search_it_getUrlAddOnTableName(): ?string
 }
 
 /** @deprecated Use EventHandler::reindexColumns() */
-function search_it_reindex_cols($_ep): bool
+function search_it_reindex_cols($_ep): void
 {
-    return EventHandler::reindexColumns($_ep);
+    EventHandler::reindexColumns($_ep);
 }

@@ -76,26 +76,21 @@ if (rex_request('search_it_build_index', 'string', '') != '') {
     });
 }
 
-if (rex_addon::get('search_it')->getConfig('index_url_addon') == true) {
-    // automatic indexing of url addon urls: set trigger
-    rex_extension::register('URL_TABLE_UPDATED', function () {
-        rex_config::set('search_it', 'update_urls', true);
-    });
+// requests made by search_it to fetch a page never queue or process anything, that would cascade
+$isIndexingRequest = rex_request('search_it_build_index', 'string', '') != '';
 
-    // automatic indexing of url addon urls: only set if current page is not indexing page to avoid cascading index actions
-    if (rex_request('search_it_build_index', 'string', '') == '') {
-        // automatic indexing of url addon urls: set trigger
-        rex_extension::register('RESPONSE_SHUTDOWN', function () {
-            if (rex_config::has('search_it', 'update_urls') && rex::isBackend()) {
-                $search_it = new SearchIt();
-                $search_it->unindexDeletedURLs();
-                $search_it->indexNewURLs();
-                $search_it->indexUpdatedURLs();
-                $search_it->deleteCache();
-                rex_config::remove('search_it', 'update_urls');
-            }
-        });
+if (rex_addon::get('search_it')->getConfig('index_url_addon') == true) {
+    // automatic indexing of url addon urls: note the change, the urls are queued at the end of a backend request
+    rex_extension::register('URL_TABLE_UPDATED', EventHandler::urlTableUpdated(...));
+
+    if (!$isIndexingRequest && rex::isBackend() && rex_config::has('search_it', 'update_urls')) {
+        EventHandler::scheduleWorker();
     }
+}
+
+// work off what is left in the queue, e.g. after a request that ended with a redirect
+if (!$isIndexingRequest && rex::isBackend() && rex::getUser() && EventHandler::hasDueWork()) {
+    EventHandler::scheduleWorker();
 }
 
 if (rex::isBackend() && rex::getUser()) {
