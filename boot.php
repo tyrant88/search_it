@@ -3,6 +3,7 @@
 use FriendsOfRedaxo\SearchIt\SearchIt;
 use FriendsOfRedaxo\SearchIt\Cronjob\Reindex;
 use FriendsOfRedaxo\SearchIt\Cronjob\ClearCache;
+use FriendsOfRedaxo\SearchIt\Cronjob\Work;
 use FriendsOfRedaxo\SearchIt\EventHandler;
 use FriendsOfRedaxo\SearchIt\Plaintext\PlaintextConverter;
 use FriendsOfRedaxo\SearchIt\Search\Highlighter;
@@ -61,6 +62,7 @@ if (rex_addon::get('search_it')->getConfig('reindex_cols_onforms') == true) {
 if (rex_addon::get('cronjob')->isAvailable() && !rex::isSafeMode()) {
     rex_cronjob_manager::registerType(Reindex::class);
     rex_cronjob_manager::registerType(ClearCache::class);
+    rex_cronjob_manager::registerType(Work::class);
 }
 
 if (rex_request('search_it_build_index', 'string', '') != '') {
