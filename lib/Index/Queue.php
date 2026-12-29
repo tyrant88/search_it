@@ -1,0 +1,179 @@
+<?php
+
+namespace FriendsOfRedaxo\SearchIt\Index;
+
+use InvalidArgumentException;
+use rex;
+use rex_sql;
+
+/**
+ * Persistent queue of indexing tasks.
+ *
+ * Every target (article, URL, table row, file) is queued only once: adding it again merges into the open entry.
+ */
+class Queue
+{
+    public const TYPE_ARTICLE = 'article';
+    public const TYPE_URL = 'url';
+    public const TYPE_COLUMN = 'column';
+    public const TYPE_MEDIA_FILE = 'media_file';
+    public const TYPE_FILE = 'file';
+    public const TYPE_CLEANUP = 'cleanup';
+
+    public const ACTION_INDEX = 'index';
+    public const ACTION_REMOVE = 'remove';
+
+    /** Changes made by editors are processed before a full rebuild. */
+    public const PRIORITY_EDIT = 10;
+    public const PRIORITY_REBUILD = 5;
+    public const PRIORITY_CLEANUP = 0;
+
+    /** After this many failed attempts an entry stays in the queue as failed. */
+    public const MAX_ATTEMPTS = 5;
+
+    /** Stored in the clang column for targets without a language, NULL would defeat the unique key. */
+    public const NO_CLANG = -1;
+
+    private const MAX_REF_LENGTH = 191;
+
+    /** Minutes to wait after the first, second, third ... failed attempt. */
+    private const BACKOFF_MINUTES = [1, 5, 30];
+
+    public static function getTable(): string
+    {
+        return rex::getTable(rex::getTempPrefix() . 'search_it_queue');
+    }
+
+    /**
+     * Reference of a table row for entries of type "column".
+     */
+    public static function columnRef(string $table, int|string $id): string
+    {
+        return $table . '|' . $id;
+    }
+
+    /**
+     * Adds a task. If the target is already queued, the open entry takes the new action and the higher
+     * priority, its revision is increased and its failed attempts are reset.
+     */
+    public static function add(string $type, int|string $ref, ?int $clang = null, string $action = self::ACTION_INDEX, int $priority = self::PRIORITY_EDIT): void
+    {
+        $ref = (string) $ref;
+        if ('' === $ref || mb_strlen($ref) > self::MAX_REF_LENGTH) {
+            throw new InvalidArgumentException('search_it queue: reference must have 1 to ' . self::MAX_REF_LENGTH . ' characters, got "' . $ref . '"');
+        }
+        if (self::ACTION_INDEX !== $action && self::ACTION_REMOVE !== $action) {
+            throw new InvalidArgumentException('search_it queue: unknown action "' . $action . '"');
+        }
+
+        rex_sql::factory()->setQuery(
+            'INSERT INTO `' . self::getTable() . '`
+                (`type`, `ref`, `clang`, `action`, `priority`, `revision`, `attempts`, `last_error`, `available_at`, `createdate`)
+            VALUES
+                (:type, :ref, :clang, :action, :priority, 1, 0, NULL, NOW(), NOW())
+            ON DUPLICATE KEY UPDATE
+                `action` = :action_new,
+                `priority` = GREATEST(`priority`, :priority_new),
+                `revision` = `revision` + 1,
+                `attempts` = 0,
+                `last_error` = NULL,
+                `available_at` = NOW()',
+            [
+                'type' => $type,
+                'ref' => $ref,
+                'clang' => $clang ?? self::NO_CLANG,
+                'action' => $action,
+                'priority' => $priority,
+                'action_new' => $action,
+                'priority_new' => $priority,
+            ],
+        );
+    }
+
+    /**
+     * Returns the next entries that are due, most urgent first. Failed entries are skipped.
+     *
+     * @return list<array{id: int, type: string, ref: string, clang: int, action: string, priority: int, revision: int, attempts: int}>
+     */
+    public static function next(int $limit): array
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT `id`, `type`, `ref`, `clang`, `action`, `priority`, `revision`, `attempts`
+            FROM `' . self::getTable() . '`
+            WHERE `available_at` <= NOW() AND `attempts` < ' . self::MAX_ATTEMPTS . '
+            ORDER BY `priority` DESC, `id` ASC
+            LIMIT ' . max(1, $limit),
+        );
+
+        $jobs = [];
+        foreach ($rows as $row) {
+            $jobs[] = [
+                'id' => (int) $row['id'],
+                'type' => (string) $row['type'],
+                'ref' => (string) $row['ref'],
+                'clang' => (int) $row['clang'],
+                'action' => (string) $row['action'],
+                'priority' => (int) $row['priority'],
+                'revision' => (int) $row['revision'],
+                'attempts' => (int) $row['attempts'],
+            ];
+        }
+        return $jobs;
+    }
+
+    /**
+     * Removes a processed entry, unless its target was queued again in the meantime.
+     *
+     * @param array{id: int, revision: int} $job
+     * @return bool false if the entry stays in the queue and has to be processed once more
+     */
+    public static function complete(array $job): bool
+    {
+        $sql = rex_sql::factory();
+        $sql->setQuery(
+            'DELETE FROM `' . self::getTable() . '` WHERE `id` = :id AND `revision` = :revision',
+            ['id' => $job['id'], 'revision' => $job['revision']],
+        );
+        return $sql->getRows() > 0;
+    }
+
+    /**
+     * Notes a failed attempt and postpones the entry. An entry that was queued again in the meantime is left
+     * untouched, it starts over with the new revision.
+     *
+     * @param array{id: int, revision: int, attempts: int} $job
+     */
+    public static function fail(array $job, string $error): void
+    {
+        $backoff = self::BACKOFF_MINUTES[min($job['attempts'], count(self::BACKOFF_MINUTES) - 1)];
+
+        rex_sql::factory()->setQuery(
+            'UPDATE `' . self::getTable() . '`
+            SET `attempts` = `attempts` + 1, `last_error` = :error, `available_at` = DATE_ADD(NOW(), INTERVAL ' . $backoff . ' MINUTE)
+            WHERE `id` = :id AND `revision` = :revision',
+            ['error' => mb_substr($error, 0, 2000), 'id' => $job['id'], 'revision' => $job['revision']],
+        );
+    }
+
+    /**
+     * Number of entries that still have to be processed, including those waiting for a retry.
+     */
+    public static function countOpen(): int
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT COUNT(*) AS cnt FROM `' . self::getTable() . '` WHERE `attempts` < ' . self::MAX_ATTEMPTS,
+        );
+        return (int) $rows[0]['cnt'];
+    }
+
+    /**
+     * Number of entries that failed for good.
+     */
+    public static function countFailed(): int
+    {
+        $rows = rex_sql::factory()->getArray(
+            'SELECT COUNT(*) AS cnt FROM `' . self::getTable() . '` WHERE `attempts` >= ' . self::MAX_ATTEMPTS,
+        );
+        return (int) $rows[0]['cnt'];
+    }
+}

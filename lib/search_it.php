@@ -117,6 +117,7 @@ class SearchIt
 
     private int $mysqlInsertChunkSize = 100;
     private ?string $indexTable = null;
+    private string $lastIndexError = '';
     private int $maxSearchTerms = 10;
 
     private SearchCache $searchCache;
@@ -211,6 +212,53 @@ class SearchIt
     private function getIndexTable(): string
     {
         return $this->indexTable ?? self::getTempTablePrefix() . 'search_it_index';
+    }
+
+    /**
+     * Replaces the index entries of one target: deletes the old rows and writes the new one in a single
+     * transaction, so the target never disappears from the index while it is being indexed.
+     *
+     * @param string|array $where condition matching the old rows of the target
+     * @param array|null $data the new row, null to only remove the target
+     */
+    private function replaceIndexEntries(string|array $where, ?array $data): void
+    {
+        $sql = rex_sql::factory();
+        $ownTransaction = !$sql->inTransaction();
+        if ($ownTransaction) {
+            $sql->beginTransaction();
+        }
+
+        try {
+            $delete = rex_sql::factory();
+            $delete->setTable($this->getIndexTable());
+            $delete->setWhere($where);
+            $delete->delete();
+
+            if (null !== $data) {
+                $insert = rex_sql::factory();
+                $insert->setTable($this->getIndexTable());
+                $insert->setValues($data);
+                $insert->insert();
+            }
+
+            if ($ownTransaction) {
+                $sql->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($ownTransaction && $sql->inTransaction()) {
+                $sql->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Describes why the last indexArticle() or indexURL() call could not fetch its page.
+     */
+    public function getLastIndexError(): string
+    {
+        return $this->lastIndexError;
     }
 
     /* indexing */
@@ -391,27 +439,26 @@ class SearchIt
         }
         $return = [];
         $keywords = [];
+        $this->lastIndexError = '';
 
         foreach ($langs as $lang) {
             $langID = $lang->getId();
 
+            // the old entry is replaced or removed once the outcome is known, a failed request keeps it
+            $where = sprintf("ftable = '%s' AND fid = '%d' AND clang = %d", self::getTablePrefix() . 'article', $_id, $langID);
+
             if (in_array($_id, $this->excludeIDs)) {
+                $this->replaceIndexEntries($where, null);
                 $return[$langID] = self::ART_EXCLUDED;
                 continue;
             }
 
             //rex_clang::setCurrentId($langID);
-            $delete = rex_sql::factory();
-            $where = sprintf("ftable = '%s' AND fid = '%d' AND clang = %d", self::getTablePrefix() . 'article', $_id, $langID);
-
-            // delete old
-            $delete->setTable($this->getIndexTable());
-            $delete->setWhere($where);
-            $delete->delete();
 
             // index article
             $article = rex_article::get(intval($_id), $langID);
             if (is_null($article)) {
+                $this->replaceIndexEntries($where, null);
                 $return[$langID] = self::ART_IDNOTFOUND;
                 continue;
             }
@@ -422,6 +469,7 @@ class SearchIt
             ]));
 
             if ($doindex === false) {
+                $this->replaceIndexEntries($where, null);
                 $return[$langID] = self::ART_EXCLUDED;
                 continue;
             }
@@ -464,6 +512,7 @@ class SearchIt
                         // Check if URL uses a valid HTTP/HTTPS scheme before attempting socket connection
                         if (!$this->isValidHttpScheme($scanurl)) {
                             Logger::logArticle('info', 'Search_it: Skipping indexing of article ' . $_id . ' with non-HTTP scheme URL: ' . $scanurl);
+                            $this->replaceIndexEntries($where, null);
                             $return[$langID] = self::ART_EXCLUDED;
                             continue;
                         }
@@ -522,6 +571,11 @@ class SearchIt
                             } else {
                                 Logger::logArticle('Warning', rex_i18n::msg('search_it_generate_article_http_error') . ' ' . $scanurl . PHP_EOL . $response_text);
                                 $return[$langID] = self::ART_NOTOK;
+                                $this->lastIndexError = $scanurl . ': ' . $response_text;
+                            }
+                            // a redirect or 404 is a definite answer, any other status may be temporary
+                            if (self::ART_NOTOK !== $return[$langID]) {
+                                $this->replaceIndexEntries($where, null);
                             }
                             continue;
                         }
@@ -530,6 +584,7 @@ class SearchIt
                         $articleText = '';
                         Logger::logArticle('error', rex_i18n::msg('search_it_generate_article_socket_error') . ': ' . $scanurl . PHP_EOL . $e->getMessage());
                         $return[$langID] = self::ART_ERROR;
+                        $this->lastIndexError = $scanurl . ': ' . $e->getMessage();
                         continue;
 
                     }
@@ -550,12 +605,14 @@ class SearchIt
                     if (!file_exists($article_content_file)) {
                         $generated = rex_content_service::generateArticleContent($_id, $langID);
                         if ($generated !== true) {
+                            $this->replaceIndexEntries($where, null);
                             $return[$langID] = self::ART_IDNOTFOUND;
                             continue;
                         }
                     }
 
                     if (file_exists($article_content_file) and preg_match('~(header\s*\(\s*["\']\s*Location\s*:)|(rex_redirect\s*\()~isu', rex_file::get($article_content_file))) {
+                        $this->replaceIndexEntries($where, null);
                         $return[$langID] = self::ART_REDIRECT;
                         continue;
                     }
@@ -569,7 +626,6 @@ class SearchIt
                     rex_clang::setCurrentId(rex_clang::getCurrentId());
                 }
 
-                $insert = rex_sql::factory();
                 $articleData = [];
 
                 $articleData['texttype'] = 'article';
@@ -606,11 +662,12 @@ class SearchIt
 
                 $articleData['teaser'] = $this->getTeaserText($plaintext);
 
-                $insert->setTable($this->getIndexTable());
-                $insert->setValues($articleData);
-                $insert->insert();
+                $this->replaceIndexEntries($where, $articleData);
 
                 $return[$langID] = self::ART_GENERATED;
+            } else {
+                // offline or not indexable
+                $this->replaceIndexEntries($where, null);
             }
         }
 
@@ -643,18 +700,15 @@ class SearchIt
         $return = [];
         $keywords = [];
         $scanurl = '';
+        $this->lastIndexError = '';
 
-        $delete = rex_sql::factory();
+        // the old entry is replaced or removed once the outcome is known, a failed request keeps it
         $where = ['ftable' => $this->urlAddOnTableName, 'fid' => $url_hash];
-
-        // delete old
-        $delete->setTable($this->getIndexTable());
-        $delete->setWhere($where);
-        $delete->delete();
 
         // index article
         $article = rex_article::get($article_id, $clang_id);
         if (is_null($article)) {
+            $this->replaceIndexEntries($where, null);
             $return[$clang_id] = self::ART_IDNOTFOUND;
         } else if (is_object($article) and ($article->isOnline() or rex_addon::get('search_it')->getConfig('indexoffline'))) {
             try {
@@ -690,6 +744,7 @@ class SearchIt
                 // Check if URL uses a valid HTTP/HTTPS scheme before attempting socket connection
                 if (!$this->isValidHttpScheme($scanurl)) {
                     Logger::logUrl('info', 'Search_it: Skipping indexing of URL with non-HTTP scheme: ' . $scanurl);
+                    $this->replaceIndexEntries($where, null);
                     $return[$clang_id] = self::URL_EXCLUDED;
                     return $return;
                 }
@@ -747,14 +802,20 @@ class SearchIt
                     } else {
                         Logger::logUrl('Warning', rex_i18n::msg('search_it_generate_article_http_error') . ' ' . $scanurl . PHP_EOL . $response_text);
                         $return[$clang_id] = self::URL_NOTOK;
+                        $this->lastIndexError = $scanurl . ': ' . $response_text;
+                    }
+                    // a redirect or 404 is a definite answer, any other status may be temporary
+                    if (self::URL_NOTOK !== $return[$clang_id]) {
+                        $this->replaceIndexEntries($where, null);
                     }
                     return $return;
                 }
 
             } catch (rex_socket_exception $e) {
-                $articleText = '';
                 Logger::logUrl('error', rex_i18n::msg('search_it_generate_article_socket_error') . ' ' . $scanurl . PHP_EOL . $e->getMessage());
                 $return[$clang_id] = self::URL_ERROR;
+                $this->lastIndexError = $scanurl . ': ' . $e->getMessage();
+                return $return;
             }
 
             // regex time
@@ -767,7 +828,6 @@ class SearchIt
                 }
             }
 
-            $insert = rex_sql::factory();
             $articleData = [];
 
             $articleData['texttype'] = 'url';
@@ -803,9 +863,7 @@ class SearchIt
             }
 
             $articleData['teaser'] = $this->getTeaserText($plaintext);
-            $insert->setTable($this->getIndexTable());
-            $insert->setValues($articleData);
-            $insert->insert();
+            $this->replaceIndexEntries($where, $articleData);
 
             if ($clearCache) {
                 $this->deleteCache();
@@ -814,6 +872,9 @@ class SearchIt
             $return[$clang_id] = self::URL_GENERATED;
 
             $this->storeKeywords($keywords, false);
+        } else {
+            // offline
+            $this->replaceIndexEntries($where, null);
         }
 
         return $return;
@@ -924,6 +985,53 @@ class SearchIt
     }
 
     /**
+     * Removes all indexed column values of one table row.
+     */
+    public function unindexColumnRow(string $_table, int|string $_id, bool $clearCache = false): void
+    {
+        $sql = rex_sql::factory();
+        $sql->setTable(self::getTempTablePrefix() . 'search_it_index');
+        $sql->setWhere(['ftable' => $_table, 'texttype' => 'db_column', 'fid' => (string) $_id]);
+        $sql->delete();
+
+        if ($clearCache) {
+            $this->deleteCache();
+        }
+    }
+
+    /**
+     * Removes a file from the index.
+     *
+     * @param string $_filename path as passed to indexFile()
+     */
+    public function unindexFile(string $_filename, bool $clearCache = false): void
+    {
+        $sql = rex_sql::factory();
+        $sql->setTable(self::getTempTablePrefix() . 'search_it_index');
+        $sql->setWhere(['filename' => ltrim($_filename, '/'), 'texttype' => 'file']);
+        $sql->delete();
+
+        if ($clearCache) {
+            $this->deleteCache();
+        }
+    }
+
+    /**
+     * Removes a mediapool file from the index by its media id.
+     */
+    public function unindexMediaFile(int $_id, bool $clearCache = false): void
+    {
+        $sql = rex_sql::factory();
+        $sql->setTable(self::getTempTablePrefix() . 'search_it_index');
+        $sql->setWhere(['ftable' => self::getTablePrefix() . 'media', 'texttype' => 'file', 'fid' => (string) $_id]);
+        $sql->delete();
+
+        if ($clearCache) {
+            $this->deleteCache();
+        }
+    }
+
+    /**
      * Compares index table with url table and excludes all deleted urls from the index.
      */
     public function unindexDeletedURLs(): void
@@ -1009,11 +1117,6 @@ class SearchIt
         }
         $delete->setWhere($where);
 
-        // delete from index
-        if ($_start === false || $_start == 0) {
-            $delete->delete();
-        }
-
         // NEW
         $sql = rex_sql::factory();
 
@@ -1052,6 +1155,11 @@ class SearchIt
             }
 
             try {
+                // delete from index, in the same transaction as the new rows: a single row is replaced at once
+                if ($_start === false || $_start == 0) {
+                    $delete->delete();
+                }
+
                 foreach ($sql->getArray() as $row) {
                     if (!empty($row[$_column]) and (rex_addon::get('search_it')->getConfig('indexoffline') or self::getTablePrefix() . 'article' != $_table or $row['status'] == '1')
                         and (self::getTablePrefix() . 'article' != $_table or !in_array($row['id'], $this->excludeIDs))
@@ -1198,7 +1306,8 @@ class SearchIt
             return self::FILE_FORBIDDEN_EXTENSION;
         }
 
-        // delete cache
+        // the old entry is replaced or removed once the file has been read
+        // the category is not part of the condition: a file moved to another category must not be indexed twice
         $delete = rex_sql::factory();
 
         $where = sprintf(" `filename` = %s AND `texttype` = 'file'", $delete->escape($_filename));
@@ -1210,14 +1319,6 @@ class SearchIt
         } elseif (is_array($_fid)) {
             $where .= sprintf(" AND fid = %s", $delete->escape(json_encode($_fid)));
         }
-        if (is_int($_catid)) {
-            $where .= sprintf(' AND catid = %d', $_catid);
-        }
-
-        // delete old data
-        $delete->setTable($this->getIndexTable());
-        $delete->setWhere($where);
-        $delete->delete();
 
         // index file
         $text = '';
@@ -1266,7 +1367,7 @@ class SearchIt
 
                 if (!$xpdf) {
                     // if xpdf returned an error, try pdf2txt via php
-                    if (false === $pdfContent = @rex_file::get(rex_path::frontend($_filename))) {
+                    if (null === $pdfContent = rex_file::get(rex_path::frontend($_filename))) {
                         $error = self::FILE_NOEXIST;
                     } else {
                         $text = PdfConverter::directConvert($pdfContent);
@@ -1275,8 +1376,10 @@ class SearchIt
                 }
 
                 if ($error !== false) {
+                    $this->replaceIndexEntries($where, null);
                     return $error;
                 } elseif (trim($text) == '') {
+                    $this->replaceIndexEntries($where, null);
                     return self::FILE_EMPTY;
                 }
 
@@ -1287,7 +1390,8 @@ class SearchIt
             case 'htm':
             case 'html':
             case 'php':
-                if (false === $text = @rex_file::get(rex_path::frontend($_filename))) {
+                if (null === $text = rex_file::get(rex_path::frontend($_filename))) {
+                    $this->replaceIndexEntries($where, null);
                     return self::FILE_NOEXIST;
                 }
 
@@ -1296,7 +1400,8 @@ class SearchIt
 
             // other filetype
             default:
-                if (false === $text = @rex_file::get(rex_path::frontend($_filename))) {
+                if (null === $text = rex_file::get(rex_path::frontend($_filename))) {
+                    $this->replaceIndexEntries($where, null);
                     return self::FILE_NOEXIST;
                 }
 
@@ -1314,8 +1419,6 @@ class SearchIt
         }
 
         // index file-content
-        $insert = rex_sql::factory();
-
         $fileData['texttype'] = 'file';
         if ($_fid !== false) {
             $fileData['ftable'] = self::getTablePrefix() . 'media';
@@ -1332,7 +1435,9 @@ class SearchIt
         }
 
         if (is_null($fileData['fid'])) {
-            $fileData['fid'] = $this->getMinFID();
+            // a file that is indexed again keeps its id
+            $oldFid = $delete->getArray('SELECT fid FROM `' . $this->getIndexTable() . '` WHERE ' . $where . ' LIMIT 1');
+            $fileData['fid'] = isset($oldFid[0]['fid']) ? (int) $oldFid[0]['fid'] : $this->getMinFID();
         }
 
         if ($_catid !== false) {
@@ -1352,9 +1457,7 @@ class SearchIt
 
         $fileData['teaser'] = $this->getTeaserText($plaintext);
 
-        $insert->setTable($this->getIndexTable());
-        $insert->setValues($fileData);
-        $insert->insert();
+        $this->replaceIndexEntries($where, $fileData);
 
         if ($clearCache) {
             $this->deleteCache();
