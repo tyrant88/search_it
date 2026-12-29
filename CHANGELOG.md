@@ -4,7 +4,7 @@
 
 **Breaking Changes**
 - Die automatische Indexierung läuft über eine Warteschlange: Änderungen im Backend (Slices, Artikel, Kategorien, Medien, Formulare, URL-Addon) werden eingereiht und abgearbeitet, nachdem die Seite ausgeliefert ist. Das Speichern wartet nicht mehr auf die Indexierung, der Index ist dafür erst kurz danach aktuell. Wer das bisherige Verhalten braucht, aktiviert unter „Einstellungen → Indexierung“ die Option „Änderungen sofort im Request indexieren“.
-- Für erneute Versuche, liegen gebliebene Einträge und den Neuaufbau sollte der neue Cronjob-Typ „Search it: Warteschlange abarbeiten“ angelegt werden (Intervall 1 Minute). Er wird nicht automatisch angelegt, die Seite „Warteschlange“ weist darauf hin.
+- Abgearbeitet wird im Normalfall durch das Backend: am Ende des Requests, der etwas einreiht, und bei jedem weiteren Backend-Aufruf. Der neue Cronjob-Typ „Search it: Warteschlange abarbeiten“ fängt auf, was liegen bleibt. Er wird nicht automatisch angelegt und ist sinnvoll, wenn ein großer Neuaufbau ohne offenes Backend durchlaufen soll oder wenn Frontend oder Skripte in indexierte Tabellen schreiben. Die Seite „Warteschlange“ weist darauf hin.
 - Die schrittweise (inkrementelle) Indexierung im Backend entfällt. Ersatz ist „Jetzt abarbeiten“ auf der neuen Seite „Warteschlange“.
 - `generateIndex()` gibt 0 zurück, wenn alles abgearbeitet wurde, sonst die Zahl der noch offenen Einträge (mindestens 4). Eine nicht gefundene Seite (HTTP 404) zählt nicht mehr als Fehler, ihr Eintrag wird entfernt.
 - `EventHandler::reindexColumns()` gibt nichts mehr zurück und überschreibt damit nicht mehr den Wert des Extension Points.

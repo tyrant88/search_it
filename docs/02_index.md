@@ -41,14 +41,39 @@ Mehrere Änderungen am selben Ziel werden zu einem Eintrag zusammengefasst.
 
 Es läuft immer nur ein Prozess gleichzeitig, weitere Aufrufe beenden sich sofort.
 
-1. **Der Request, der etwas einreiht**, arbeitet nach dem Ausliefern der Seite
-   ab (Standard: bis zu 20 Sekunden, einstellbar unter `Einstellungen` >
-   `Indexierung`). Jeder weitere Backend-Aufruf holt Fälliges ab.
-2. **Cronjob `Search it: Warteschlange abarbeiten`** (Cronjob-AddOn): Intervall
-   eine Minute, Zeitbudget 50 Sekunden. Er übernimmt Reste, erneute Versuche und
-   den Neuaufbau. **Der Cronjob wird nicht automatisch angelegt** und sollte
-   auf jeder Installation eingerichtet werden.
+1. **Das Backend** ist der Normalfall. Der Request, der etwas einreiht,
+   arbeitet nach dem Ausliefern der Seite ab (Standard: bis zu 20 Sekunden,
+   einstellbar unter `Einstellungen` > `Indexierung`). Jeder weitere
+   Backend-Aufruf eines angemeldeten Benutzers holt Fälliges ab, auch die
+   Einträge eines Neuaufbaus. Das Frontend arbeitet nie ab.
+2. **Cronjob `Search it: Warteschlange abarbeiten`** (Cronjob-AddOn) fängt auf,
+   was dabei liegen bleibt. Er wird nicht automatisch angelegt.
 3. **Console:** `php redaxo/bin/console search_it:work [--time=60] [--items=0]`
+
+#### Braucht es den Cronjob?
+
+Werden Inhalte nur im Backend gepflegt, kommt eine Installation ohne Cronjob
+aus. Sinnvoll ist er in diesen Fällen:
+
+- **Großer Neuaufbau:** Ohne Cronjob läuft er nur, solange die Seite
+  `Warteschlange` offen ist oder jemand im Backend arbeitet. Sonst bleibt er
+  stehen und geht beim nächsten Backend-Aufruf weiter.
+- **Änderungen von außerhalb des Backends:** Schreiben Frontend-Formulare oder
+  Skripte in indexierte Tabellen, werden die Einträge sonst erst beim nächsten
+  Backend-Aufruf abgearbeitet.
+- **Erneute Versuche:** Sie warten sonst ebenfalls auf den nächsten
+  Backend-Aufruf.
+
+Einrichtung:
+
+ Aufruf des Cronjob-AddOns | Umgebung | Intervall | Zeitbudget | Ausführungszeitpunkt
+ ------ | ------ | ------ | ------ | ------
+ Echter Cron ruft das Cronjob-AddOn auf | Skript | 1 Minute | 50 Sekunden | –
+ Kein echter Cron, nur Seitenaufrufe | Frontend und Backend | 1 Minute | 10 bis 15 Sekunden | Skriptende
+
+Ohne echten Cron läuft der Cronjob nur, wenn jemand die Website aufruft. Das
+Intervall ist dann ein Mindestabstand und kein fester Takt, und der Lauf belegt
+für sein Zeitbudget einen PHP-Prozess des aufrufenden Requests.
 
 Schlägt ein Eintrag fehl (z. B. weil die Seite nicht abrufbar ist), bleibt der
 bisherige Index-Eintrag erhalten. Der Eintrag wird nach 1, 5 und 30 Minuten
