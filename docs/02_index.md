@@ -14,6 +14,31 @@ Datenquellen" können auch nicht im Frontend sichtbare Inhalte indexiert werden.
 > bspw. `maintenance` oder ein ungültiges SSL-Zertifikat können die Indexierung
 > blockieren.
 
+## Wie der Index aktuell bleibt
+
+Es gibt drei Wege, den Index aktuell zu halten. Sie lassen sich kombinieren.
+
+ Weg | Einrichtung | Geeignet für
+ ------ | ------ | ------
+ **Automatisch bei Änderungen** | Häkchen unter `Einstellungen` > `Indexierung`: Artikel, Tabellen (YForm und rex_form), URLs des URL-Addons | Inhalte, die im Backend gepflegt werden
+ **Regelmäßig per Cronjob** | Cronjob `Search it: Reindexieren`, z. B. nachts | Inhalte, die sich ohne Backend ändern: Importe, direkte Datenbankzugriffe, zeitgesteuerte Artikel, Dateien in Ordnern
+ **Manuell** | `Search it` > `Warteschlange` > `Komplett-Neuaufbau starten` oder Console `search_it:reindex` | Selten geänderte Websites, nach Änderungen an den Einstellungen
+
+Ist kein Häkchen gesetzt und kein Cronjob eingerichtet, ändert sich der Index
+nur durch einen manuellen Neuaufbau.
+
+Alle drei Wege laufen seit Version 8 über dieselbe **Warteschlange**:
+
+- **Kurze Arbeit am Ende des Requests:** Eine Änderung wird eingereiht und
+  abgearbeitet, nachdem die Seite ausgeliefert ist. Das Speichern im Backend
+  wartet nicht auf die Indexierung, der Index ist kurz danach aktuell.
+- **Längere Arbeit über die Warteschlange:** Was in dieser Zeit nicht fertig
+  wird (viele Artikel einer Kategorie, ein Neuaufbau), bleibt eingereiht. Die
+  nächsten Backend-Aufrufe, die Seite `Warteschlange`, ein Cronjob oder die
+  Console arbeiten es ab.
+- **Der Index bleibt nutzbar:** Er wird nie geleert, jeder Eintrag ersetzt nur
+  sein Ziel. Die Suche funktioniert auch während eines Neuaufbaus.
+
 ## Automatisch indexieren / Index erneuern
 
 Seit Version 8 indexiert `Search it` Änderungen nicht mehr in dem Request, der
@@ -21,7 +46,8 @@ sie auslöst. Die Änderung wird in eine **Warteschlange** eingereiht und
 abgearbeitet, nachdem die Seite ausgeliefert ist. Das Speichern im Backend
 wartet damit nicht mehr auf die Indexierung.
 
-Eingereiht wird bei folgenden Extension-Points:
+Eingereiht wird bei folgenden Extension-Points, sofern das zugehörige Häkchen
+unter `Einstellungen` > `Indexierung` gesetzt ist:
 
  Extension Point                                       | Eintrag in der Warteschlange
 -------------------------------------------------------|------------------------------------------------------------------------------------------------
@@ -120,75 +146,64 @@ Queue::add(Queue::TYPE_ARTICLE, $articleId, null, Queue::ACTION_REMOVE);    // a
 Die Methoden `indexArticle()`, `indexColumn()`, `indexFile()` und `indexURL()`
 arbeiten weiterhin sofort und ohne Warteschlange.
 
-### Reindexierung von URLs aus dem URL-Addon
+### Teile des Index neu aufbauen
 
-Die Klasse `SearchIt` bietet die Methode `indexURL` an. Über diese Methode
-können URLs neu oder wieder indexiert werden. Außerdem bietet sie die
-Methode `unindexURL` an. Über diese Methode können URLs aus dem Index entfernt
-werden.
-
-Nachfolgend ein Beispiel, um den kompletten URL-Index neu aufzubauen:
+Einzelne Teile lassen sich über die Warteschlange neu aufbauen. Der Index bleibt
+dabei bestehen, unveränderte Einträge werden nicht neu geschrieben.
 
 ```php
-use FriendsOfRedaxo\SearchIt\SearchIt;
-use FriendsOfRedaxo\SearchIt\Helper\UrlAddon;
+use FriendsOfRedaxo\SearchIt\Index\Rebuild;
+use FriendsOfRedaxo\SearchIt\Index\Worker;
 
-$search_it = new SearchIt();
-$url_sql = rex_sql::factory();
-$url_sql->setTable(UrlAddon::getTableName());
-if ($url_sql->select('id, article_id, clang_id, profile_id, data_id')) {
-	// index und cache zuerst löschen, damit keine alten Einträge überleben
-	$search_it->deleteIndexForType("url");
-    // index neu aufbauen
-	foreach ($url_sql->getArray() as $url) {
-		$search_it->indexUrl($url['id'], $url['article_id'], $url['clang_id'], $url['profile_id'], $url['data_id']);
-	}
-}
+Rebuild::enqueue([Rebuild::PART_URLS]);     // alle URLs des URL-Addons
+Rebuild::enqueue([Rebuild::PART_COLUMNS]);  // alle Datenbankspalten
+Rebuild::enqueue([Rebuild::PART_ARTICLES]); // alle Artikel
+Rebuild::enqueue([Rebuild::PART_FILES]);    // alle Dateien
+Rebuild::enqueue();                         // alles, mit Abräumen verwaister Einträge
+
+// sofort abarbeiten, optional mit Zeitgrenze in Sekunden;
+// ohne diesen Aufruf übernehmen Backend, Cronjob oder Console
+Worker::run(30);
 ```
 
-### Reindexierung von Datenbank-Feldern
-
-Die Klasse `SearchIt` bietet die Methode `indexColumn` an. Über
-diese Methode können Datenbankspalten neu oder wieder indexiert werden. Müssen
-die Datenbankspalten nur zu einem bestimmten Datensatz indexiert werden, kann
-außerdem die ID dieses Datensatzes angegeben werden. Search it wird dann auch
-nur den betroffenen Datensatz reindexieren.
-
-### Alles reindexieren
-
-```php
-use FriendsOfRedaxo\SearchIt\SearchIt;
-
-$search_it = new SearchIt();
-$includeColumns = is_array(rex_addon::get('search_it')->getConfig('include')) ? rex_addon::get('search_it')->getConfig('include') : [];
-
-foreach ($includeColumns as $table => $columnArray) {
-    foreach ($columnArray as $column) {
-        $search_it->indexColumn($table, $column);
-    }
-}
-```
+Verwaiste Einträge (gelöschte Datensätze, entfernte URLs) räumt nur der
+komplette Neuaufbau `Rebuild::enqueue()` ab.
 
 ### Für AddOns
 
-Ein AddOn arbeitet mit einer eigenen Datenbank-Tabelle, hier: `table`. Search it
-soll Inhalte dieses AddOns auch automatisch reindexieren. Da das AddOn selbst
-weiß, wann die Beispieldatenbank-Feld `field` reindexiert werden soll, kann die
-Methode `indexColumn` von diesem AddOn aufgerufen werden:
+Ein AddOn arbeitet mit einer eigenen Datenbank-Tabelle, hier:
+`rex_meine_tabelle`, deren Spalten unter `Zusätzliche Datenquellen` ausgewählt
+sind. Ändert das AddOn einen Datensatz, reiht es ihn ein:
+
+```php
+use FriendsOfRedaxo\SearchIt\Index\Queue;
+
+// Datensatz neu indexieren (alle ausgewählten Spalten der Tabelle)
+Queue::add(Queue::TYPE_COLUMN, Queue::columnRef('rex_meine_tabelle', $id));
+
+// Datensatz wurde gelöscht
+Queue::add(Queue::TYPE_COLUMN, Queue::columnRef('rex_meine_tabelle', $id), null, Queue::ACTION_REMOVE);
+```
+
+Mehrere Einträge zum selben Datensatz werden zusammengefasst. Wird der Datensatz
+über YForm oder `rex_form` gespeichert und ist das Häkchen „Reindexieren aller
+Spalten …“ gesetzt, ist das nicht nötig.
+
+Soll sofort und ohne Warteschlange indexiert werden, gibt es weiterhin
+`indexColumn()`:
 
 ```php
 use FriendsOfRedaxo\SearchIt\SearchIt;
 
 $search_it = new SearchIt();
-$search_it->indexColumn('table', 'field'[, 'id'[, $datensatz_id]]);
+$search_it->indexColumn('rex_meine_tabelle', 'feld', 'id', $id);         // ein Datensatz
+$search_it->indexColumn('rex_meine_tabelle', 'feld', 'id', [100, 299]);  // ID-Bereich
+$search_it->indexColumn('rex_meine_tabelle', 'feld');                    // ganze Spalte
 ```
 
-Die Methode `indexColumn` benötigt daher folgende Parameter:
-
-* Die Namen der Datenbanktabelle (hier: `table`) und
-* das Datenbank-Feld (hier: `field`),
-* optional der Primärschlüssel (Standard: `id`) und
-* optional die ID des Datensatzes, der reindexiert wird (Standard: alle).
+Die Parameter sind der Name der Tabelle, das Feld, optional der Primärschlüssel
+(Standard: `id`) und optional die ID oder ein ID-Bereich `[von, bis]`
+(Standard: alle).
 
 ## Tipps zur Konfiguration
 

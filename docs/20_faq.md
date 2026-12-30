@@ -22,9 +22,20 @@ $search_it = new SearchIt(REX_CLANG_ID);
 
 ## Filtern und Sortieren von Suchergebnissen
 
-Das Sortieren von Suchergebnissen ist derzeit noch nicht möglich. Ein passender
-PR auf GitHub ist jedoch willkommen! Allerdings lassen sich mit ein paar Kniffen
-dennoch bestimmte Inhalte und Daten von der Indexierung ausschließen.
+Die Suchergebnisse sind nach Relevanz sortiert. Mit `setOrder()` lässt sich
+stattdessen oder zusätzlich nach Spalten der Indextabelle sortieren:
+
+```php
+use FriendsOfRedaxo\SearchIt\SearchIt;
+
+$search_it = new SearchIt();
+// zuletzt indexierte Treffer zuerst, danach nach Relevanz
+$search_it->setOrder(['lastindexed' => 'DESC'], true);
+$result = $search_it->search(rex_request('search', 'string'));
+```
+
+Mit ein paar Kniffen lassen sich außerdem bestimmte Inhalte und Daten von der
+Suche oder von der Indexierung ausschließen.
 
 ### In bestimmten Kategorien suchen
 
@@ -162,8 +173,8 @@ unter `Zusätzliche Datenquellen` kann jetzt `rex_media_excel_view` als
 Datenquelle angegeben werden. Anschließend muss der Index erneuert werden und
 ggf. das Suchausgabe-Modul an die Datenbanktabelle angepasst werden, siehe:
 
-* [Aufbau der Suchergebnisse](search_it-result.md)
-* [Erweiterte Suche](module-enhanced.md)
+* [Aufbau der Suchergebnisse](04_result.md)
+* [Erweiterte Suche](12_module-enhanced.md)
 
 ### Module, Blöcke, Artikel oder bestimmte Abschnitte filtern
 

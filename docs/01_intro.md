@@ -10,7 +10,7 @@ führt zur schnelleren Anzeige von Suchergebnissen.
 ## Systemvoraussetzungen
 
 * `PHP >= 8.1`
-* `REDAXO >= 5.6.0`
+* `REDAXO >= 5.13.0`
 * `pdftotext` [optional für das Durchsuchen von pdf-Inhalten, [Link](https://www.xpdfreader.com/pdftotext-man.html)]
 
 ## Features
@@ -24,8 +24,9 @@ führt zur schnelleren Anzeige von Suchergebnissen.
 * Verschiedene Möglichkeiten Suchwörter hervorzuheben
 * Einstellen einer maximalen Trefferanzahl
 * Einstellen der maximalen Zeichenanzahl für den Teaser-Text
-* automatisches (De)Indexieren von Artikeln und Spalten soweit möglich Caching
-  von Suchanfragen
+* automatisches (De)Indexieren von Artikeln, Spalten und URLs über eine
+  Warteschlange: Das Speichern im Backend wartet nicht auf die Indexierung
+* Caching von Suchanfragen
 * Eingabe von Blacklistwörtern
 * Ausschluss von Artikeln oder Kategorien möglich
 * Ähnliche Wörter werden von der Suche automatisch vorgeschlagen
@@ -33,8 +34,8 @@ führt zur schnelleren Anzeige von Suchergebnissen.
 * Suchbegriffe können mit einer beliebigen Anzahl von vorangestellten
   Pluszeichen (+) höher gewichtet werden (wirkt sich auf die Reihenfolge der
   Ergebnisse aus)
-* zwei verschieden Arten, um den Suchindex zu erneuern (wenn es Probleme mit der
-  max_execution_time gibt)
+* Neuaufbau des Index ohne Unterbrechung der Suche, im Backend, per Cronjob
+  oder über die Console
 * für Entwickler interessant: über die Methoden der SearchIt-Klasse kann die
   Suche verfeinert bzw. für mehrere Module unterschiedlich angepasst werden,
   außerdem ist z. B. eine Pagination von Suchergebnissen möglich
@@ -55,11 +56,13 @@ Die Installation erfolgt über den REDAXO 5 Installer, alternativ gibt es die
 aktuellste Beta-Version
 auf [GitHub](https://github.com/friendsofredaxo/search_it).
 
-Bei der Installation werden fünf Datenbanktabellen angelegt:
+Bei der Installation werden sechs Datenbanktabellen angelegt:
 
-* `rex_search_it_index` für die Indexierung von Artikeln und DB-Spalten
-* `rex_search_it_keywords` für die Ähnlichkeitssuche
-* `rex_search_it_cache` und `rex_search_it_cacheindex_ids` für den Suchcache
+* `rex_tmp_search_it_index` für die Indexierung von Artikeln und DB-Spalten
+* `rex_tmp_search_it_queue` für die Warteschlange der Indexierung
+* `rex_tmp_search_it_keywords` für die Ähnlichkeitssuche
+* `rex_tmp_search_it_cache` und `rex_tmp_search_it_cacheindex_ids` für den
+  Suchcache
 * `rex_search_it_stats_searchterms` für die Statistik
 
 ### Installationsschritte
@@ -67,7 +70,8 @@ Bei der Installation werden fünf Datenbanktabellen angelegt:
 1. Installation des aktuellen Release über GitHub oder den REDAXO-Installer
 2. `Search it`-AddOn aktivieren
 3. Einstellungen von `Search it` festlegen
-4. Indexierung starten
+4. Index aufbauen: `Search it` > `Warteschlange` > `Komplett-Neuaufbau starten`
+   und entscheiden, wie der Index aktuell bleibt (siehe [Indexierung](02_index.md))
 5. Suchergebnis-Artikel anlegen
 6. Suchfeld-Modul / Suchfeld-Template hinzufügen
 7. Suchergebnis-Modul hinzufügen

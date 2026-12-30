@@ -52,7 +52,7 @@ ist:
 
  Key             | Value                                                                                                                        
 -----------------|------------------------------------------------------------------------------------------------------------------------------
- id              | die ID des Suchergebnis in der Tabelle `rex_search_it_index`                                                                 
+ id              | die ID des Suchergebnis in der Tabelle `rex_tmp_search_it_index`                                                                 
  fid             | die Fremd-ID, von dem Datensatz, der indexiert wurde (z. B. die Artikel-ID)                                                  
  table           | Datenbank-Tabelle, von der indexiert wurde                                                                                   
  column          | das Datenbank-Feld, von der indexiert wurde (NULL, wenn es ein indexierter Artikel ist)                                      
@@ -96,11 +96,11 @@ Der vom Nutzer eingegebene Suchbegriff, z. B.:  `Pudding Milch`
 Der von Search it erstellte SQL-Befehl, z. B.:
 
 ```sql
-SELECT SQL_CALC_FOUND_ROWS (SELECT SUM((( MATCH (`plaintext`) AGAINST ('Pudding')) * 1) + (( MATCH (`plaintext`) AGAINST ('Milch')) * 1) + 1) FROM `rex_search_it_index` summe WHERE summe.fid = r1.fid AND summe.ftable = r1.ftable) AS RELEVANCE_SEARCH_IT,
-(SELECT COUNT(*) FROM `rex_search_it_index` summe WHERE summe.fid = r1.fid AND (summe.ftable IS NULL OR summe.ftable = r1.ftable) AND (summe.fcolumn IS NULL OR summe.fcolumn = r1.fcolumn) AND summe.texttype = r1.texttype) AS COUNT_SEARCH_IT, `id`,`fid`,`catid`,`ftable`,`fcolumn`,`texttype`,`clang`,`unchangedtext`,`plaintext`,`teaser`,`values`,`filename`,`fileext` FROM `rex_search_it_index` r1
+SELECT SQL_CALC_FOUND_ROWS (SELECT SUM((( MATCH (`plaintext`) AGAINST ('Pudding')) * 1) + (( MATCH (`plaintext`) AGAINST ('Milch')) * 1) + 1) FROM `rex_tmp_search_it_index` summe WHERE summe.fid = r1.fid AND summe.ftable = r1.ftable) AS RELEVANCE_SEARCH_IT,
+(SELECT COUNT(*) FROM `rex_tmp_search_it_index` summe WHERE summe.fid = r1.fid AND (summe.ftable IS NULL OR summe.ftable = r1.ftable) AND (summe.fcolumn IS NULL OR summe.fcolumn = r1.fcolumn) AND summe.texttype = r1.texttype) AS COUNT_SEARCH_IT, `id`,`fid`,`catid`,`ftable`,`fcolumn`,`texttype`,`clang`,`unchangedtext`,`plaintext`,`teaser`,`values`,`filename`,`fileext` FROM `rex_tmp_search_it_index` r1
 WHERE ((((`plaintext` LIKE '%Pudding%')) AND ((`plaintext` LIKE '%Milch%')))) AND (
     (
-    ((( MATCH (`plaintext`) AGAINST ('Pudding')) * 1) + (( MATCH (`plaintext`) AGAINST ('Milch')) * 1) + 1) = (SELECT MAX((( MATCH (`plaintext`) AGAINST ('Pudding')) * 1) + (( MATCH (`plaintext`) AGAINST ('Milch')) * 1) + 1) FROM `rex_search_it_index` r2 WHERE r1.ftable = r2.ftable AND r1.fid = r2.fid )
+    ((( MATCH (`plaintext`) AGAINST ('Pudding')) * 1) + (( MATCH (`plaintext`) AGAINST ('Milch')) * 1) + 1) = (SELECT MAX((( MATCH (`plaintext`) AGAINST ('Pudding')) * 1) + (( MATCH (`plaintext`) AGAINST ('Milch')) * 1) + 1) FROM `rex_tmp_search_it_index` r2 WHERE r1.ftable = r2.ftable AND r1.fid = r2.fid )
     AND fid IS NOT NULL
     ) OR
     ftable IS NULL

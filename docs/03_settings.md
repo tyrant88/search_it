@@ -67,6 +67,30 @@ Bei der Indexierung durchsucht Search it alle in den Einstellungen angegebenen
 Orte (Artikel, URLs aus dem URL-Addon, Datenbank, Medienpool) und erstellt einen
 Suchindex.
 
+##### Automatische Indexierung
+
+Drei Häkchen legen fest, welche Änderungen im Backend den Index von selbst
+aktualisieren. Ohne Häkchen ändert sich der Index nur durch einen Neuaufbau
+(manuell oder per Cronjob), siehe [Indexierung](02_index.md).
+
+ Option                                                                        | Erläuterung
+-------------------------------------------------------------------------------|---------------------------------------------------------------
+ URLs aus dem URL Addon indexieren                                             | Nimmt die URLs des URL-Addons in den Index auf und hält sie bei Änderungen aktuell.
+ Artikel (ADD, EDIT, DELETE) automatisch (de)indexieren                        | Änderungen an Artikeln, Kategorien, Slices und Medien.
+ Reindexieren aller Spalten, wenn Tabellen mit YForm oder form bearbeitet werden | Gespeicherte und gelöschte Datensätze der unter „Zusätzliche Datenquellen“ ausgewählten Tabellen.
+ Offline-Artikel indexieren                                                    | Nimmt auch Artikel in den Index auf, die offline sind.
+
+##### Warteschlange
+
+Änderungen werden eingereiht und abgearbeitet, nachdem die Seite ausgeliefert
+ist. Was dann noch offen ist, holt der nächste Aufruf im Backend ab oder, falls
+eingerichtet, der Cronjob `Search it: Warteschlange abarbeiten`.
+
+ Option                                          | Erläuterung
+-------------------------------------------------|---------------------------------------------------------------
+ Zeitbudget am Ende eines Requests in Sekunden    | So lange arbeitet ein Backend-Aufruf nach dem Ausliefern der Seite höchstens ab. Standard: 20, höchstens 300.
+ Änderungen sofort im Request indexieren          | Verhalten wie vor Version 8: Das Speichern wartet auf die Indexierung. Für Umgebungen, in denen nach dem Ausliefern der Seite nichts mehr verarbeitet werden kann. Ein Neuaufbau läuft auch dann über die Warteschlange.
+
 ##### SSL Zertifikat nicht überprüfen
 
 Das kann hilfreich sein bei lokaler Entwicklung und der Nutzung von
@@ -126,7 +150,7 @@ werden.
  Durchsuche Text mit HTML-Tags (HTML)   | durchsucht auch HTML-Code und Attribute    
  Durchsuche beides (HTML und Plain)     |
 
-> Tipp: In der Datenbank `rex_search_it_index` werden die indexierten
+> Tipp: In der Tabelle `rex_tmp_search_it_index` werden die indexierten
 > Varianten `plaintext` und `unchangedtext` abgelegt.
 
 ##### Ähnlichkeitssuche
