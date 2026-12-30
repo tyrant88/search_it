@@ -23,9 +23,9 @@ page:
                 searchmode: { title: 'translate:settings_searchmode' }
                 result: { title: 'translate:settings_result' }
                 addsources: { title: 'translate:settings_addsources' }
+                plaintext: { title: 'translate:search_it_plaintext_title' }
                 blacklist: { title: 'translate:settings_blacklist' }
                 suggest: { title: 'translate:search_it_autocomplete_title' }
-                plaintext: { title: 'translate:search_it_plaintext_title' }
         stats: { title: 'translate:search_it_stats_plugin_title', icon: rex-icon fa-bar-chart }
         test: { title: 'translate:test', icon: rex-icon fa-flask }
         docs:

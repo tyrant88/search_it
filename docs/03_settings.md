@@ -14,8 +14,8 @@ werden.
     - [Index und Suchmodus](#einstellungen-suchmodus)
     - [Suchergebnis](#einstellungen-suchergebnis)
     - [Zusätzliche Datenquellen](#einstellungen-quelle)
+    - [Textaufbereitung](#plaintext)
     - [Blacklist](#einstellungen-blacklist)
-- [Textaufbereitung](#plaintext)
 - [Search Highlighter](#search_highlighter)
 
 <a name="wartung"></a>
@@ -249,6 +249,24 @@ Inhalt als Text vorliegt, wird eine Volltextsuche im PDF ermöglicht.
  Folgende Ordner in die Suche einschließen         | Externe Ordner innerhalb der REDAXO-Installation werden indexiert.                                
  Unterordner auswählen                             |
 
+<a name="plaintext"></a>
+
+### Textaufbereitung
+
+Bestimmt, was vom Inhalt in den durchsuchten Text kommt. Immer entfernt werden
+`head`, `<script>` und `<style>` samt Inhalt, am Schluss alle HTML-Tags. Die
+drei Schritte dazwischen laufen in dieser Reihenfolge, soweit sie ausgefüllt
+sind. Ausführlich: [Textaufbereitung](40_plaintext.md).
+
+ Option                              | Erläuterung
+-------------------------------------|---------------------------------------------------------------
+ Bereiche per HTML-Tags und CSS-Selektoren ausschließen | Kommagetrennte Liste an Tags und Selektoren, deren Inhalte nicht indexiert werden. Bspw. werden mit `div.donotsearch` alle Inhalte der entsprechenden `<div>`-Elemente nicht in den Index übernommen.
+ Attribute mit aufnehmen             | Attribute, deren Wert als Text mit indexiert wird, z. B. `img[alt], a[title]`. Ohne Angabe gehen Attribute beim Entfernen der HTML-Tags verloren.
+ Reguläre Ausdrücke                  | Reguläre Ausdrücke, die im Text ersetzt werden sollen. In jeder ungeraden Zeile wird das Suchmuster festgelegt, in jeder darauffolgenden Zeile das Ersetzungsmuster.
+
+> Hinweis: Um geänderte Einstellungen zu übernehmen, muss der Index neu
+> aufgebaut werden.
+
 <a name="blacklist"></a>
 
 ### Blacklist
@@ -268,21 +286,3 @@ Schließt Begriffe, Artikel und Kategorien standardmäßig von der Suche aus.
  Kategorien              | Kategorien (`rex_category`-IDs), die von der Suche ausgeschlossen werden. 
 
 > Tipp: Der Artikel des Suchergebnis sollte von der Suche ausgeschlossen werden.
-
-<a name="plaintext"></a>
-
-### Textaufbereitung
-
-Bestimmt, was vom Inhalt in den durchsuchten Text kommt. Immer entfernt werden
-`head`, `<script>` und `<style>` samt Inhalt, am Schluss alle HTML-Tags. Die
-drei Schritte dazwischen laufen in dieser Reihenfolge, soweit sie ausgefüllt
-sind. Ausführlich: [Textaufbereitung](40_plaintext.md).
-
- Option                              | Erläuterung
--------------------------------------|---------------------------------------------------------------
- Bereiche per HTML-Tags und CSS-Selektoren ausschließen | Kommagetrennte Liste an Tags und Selektoren, deren Inhalte nicht indexiert werden. Bspw. werden mit `div.donotsearch` alle Inhalte der entsprechenden `<div>`-Elemente nicht in den Index übernommen.
- Attribute mit aufnehmen             | Attribute, deren Wert als Text mit indexiert wird, z. B. `img[alt], a[title]`. Ohne Angabe gehen Attribute beim Entfernen der HTML-Tags verloren.
- Reguläre Ausdrücke                  | Reguläre Ausdrücke, die im Text ersetzt werden sollen. In jeder ungeraden Zeile wird das Suchmuster festgelegt, in jeder darauffolgenden Zeile das Ersetzungsmuster.
-
-> Hinweis: Um geänderte Einstellungen zu übernehmen, muss der Index neu
-> aufgebaut werden.
