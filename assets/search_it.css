@@ -125,3 +125,8 @@ body.rex-theme-dark #search_it_settings_folders {
 #search_it_queue_work .progress {
     margin-bottom: 10px;
 }
+
+/* a disabled button gets the grey text of the browser, unreadable on the dark primary button */
+#search_it_queue_work_start[disabled] {
+    color: #fff;
+}
