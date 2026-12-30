@@ -30,6 +30,7 @@
 - Ausgeschlossene und offline geschaltete Artikel werden beim Indexieren aus dem Index entfernt.
 - `unindexDeletedColumnRows()` gleicht `rex_article` über `id` statt `pid` ab.
 - Beim Update werden liegen gebliebene Tabellen `…search_it_index_shadow` und `…_old` aus abgebrochenen Neuaufbauten entfernt.
+- Ähnlichkeitssuche mit „Konjunktive Suche (AND)“ und der Option „auch dann durchführen, wenn Ergebnisse vorhanden sind“: Jedes ähnliche Wort wurde zur Pflichtbedingung, die Suche lieferte dadurch meist keine Treffer. Ähnliche Wörter gelten jetzt nur als Alternative zu ihrem Suchwort und werden gleichmäßig auf die Suchwörter verteilt, statt dass das erste Wort die Höchstzahl der Suchbegriffe allein aufbraucht. Beim Update wird der Suchcache geleert.
 
 ## Version 7.4.0 (2026-11-30)
 - Neu: Einstellung „Verbindungsoptionen → Hostnamen“ (`proxy_ignore`). Für die dort eingetragenen Hostnamen (kommagetrennt, z. B. `localhost,127.0.0.1`) ignoriert Search it beim Indexieren den in der `config.yml` gesetzten `socket_proxy` und ruft die Seiten direkt ab. Hilfreich bei lokaler Entwicklung hinter einem Pflicht-Proxy. Die Einstellung ist standardmäßig leer, ohne Eintrag ändert sich nichts. thx @KuehhornIT (#491)

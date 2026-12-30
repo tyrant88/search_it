@@ -31,3 +31,8 @@ $indexTable = rex::getTable(rex::getTempPrefix() . 'search_it_index');
 rex_sql::factory()->setQuery('DROP TABLE IF EXISTS `' . $indexTable . '_shadow`, `' . $indexTable . '_old`');
 
 $addon->includeFile(__DIR__ . '/install.php');
+
+// cached results of the search before 8.0: with similarity search and logical mode AND they could be empty by mistake
+$cachePrefix = rex::getTable(rex::getTempPrefix() . 'search_it_');
+rex_sql::factory()->setQuery('DELETE FROM `' . $cachePrefix . 'cacheindex_ids`');
+rex_sql::factory()->setQuery('DELETE FROM `' . $cachePrefix . 'cache`');

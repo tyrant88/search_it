@@ -2482,6 +2482,49 @@ class SearchIt
     }
 
 
+    /**
+     * Picks the similar words that are searched in addition to the words typed in.
+     *
+     * The number of search terms is limited, so the free places are handed out in turn:
+     * otherwise the similar words of the first word would use them up and the other words would get none.
+     *
+     * @param list<string> $typedWords
+     * @param array<string, array{keyword: string|null}> $simwords
+     */
+    private function pickSimilarWords(array $typedWords, array $simwords): string
+    {
+        $free = $this->maxSearchTerms - count($typedWords);
+
+        $lists = [];
+        foreach ($typedWords as $word) {
+            $list = isset($simwords[$word]['keyword']) ? explode(' ', (string) $simwords[$word]['keyword']) : [];
+            $lists[] = array_values(array_filter($list, static fn (string $similar): bool => '' !== $similar && !in_array($similar, $typedWords, true)));
+        }
+
+        $picked = [];
+        for ($i = 0; $free > 0; ++$i) {
+            $found = false;
+            foreach ($lists as $list) {
+                if (!isset($list[$i])) {
+                    continue;
+                }
+                $found = true;
+                if (in_array($list[$i], $picked, true)) {
+                    continue;
+                }
+                $picked[] = $list[$i];
+                if (0 === --$free) {
+                    break 2;
+                }
+            }
+            if (!$found) {
+                break;
+            }
+        }
+
+        return implode(' ', $picked);
+    }
+
     /* keywords - delegated to KeywordStore */
 
     private function storeKeywords($_keywords, $_doCount = true): void
@@ -2656,8 +2699,10 @@ class SearchIt
         }
 
         //print_r($this->searchArray);echo '<br><br>';
+        // the words typed in: only they form a condition, similar words are alternatives to their word
+        $typedWords = array_column($this->searchArray, 'search');
         if ($this->similarwordsPermanent) {
-            $keywordCount = $this->parseSearchString($this->searchString . ' ' . $return['simwordsnewsearch']);
+            $keywordCount = $this->parseSearchString($this->searchString . ' ' . $this->pickSimilarWords($typedWords, $return['simwords']));
         }
         //echo '<br><pre>'; print_r($return['simwords']); echo '</pre>';
 
@@ -2683,6 +2728,11 @@ class SearchIt
         $Amatch = [];
 
         foreach ($this->searchArray as $searchword) {
+            if (!in_array($searchword['search'], $typedWords, true)) {
+                // a similar word added above: it belongs to the condition of its typed word,
+                // as a condition of its own it would have to occur as well (logical mode AND)
+                continue;
+            }
             $AWhere = [];
             $similarkeywords = '';
             if (isset($return['simwords'][$searchword['search']]['keyword'])) {
