@@ -101,6 +101,31 @@ Ohne echten Cron läuft der Cronjob nur, wenn jemand die Website aufruft. Das
 Intervall ist dann ein Mindestabstand und kein fester Takt, und der Lauf belegt
 für sein Zeitbudget einen PHP-Prozess des aufrufenden Requests.
 
+#### Echter Cron direkt über die Console
+
+Das Cronjob-AddOn schreibt für jeden Lauf eine Zeile in sein Log, auch wenn
+nichts zu tun war. Bei einem Lauf pro Minute sind das 1.440 Zeilen am Tag. Wer
+einen echten Cron hat, ruft die Console deshalb besser direkt auf, das füllt das
+Cronjob-Log nicht:
+
+```
+* * * * * php /pfad/zu/redaxo/bin/console search_it:work --time=50 > /dev/null
+```
+
+Voraussetzungen:
+
+- **Kein Ausführungsrecht nötig:** Mit vorangestelltem `php` muss die Datei
+  `redaxo/bin/console` nur lesbar sein.
+- **PHP der Kommandozeile:** Auf vielen Servern ist `php` auf der Kommandozeile
+  eine andere Version als die des Webservers. Es muss PHP 8.1 oder neuer mit
+  Datenbankzugriff sein, bei Bedarf den vollen Pfad angeben.
+- **Derselbe Benutzer wie der Webserver:** Sonst gehören Cache-Dateien danach
+  einem anderen Benutzer, und das Backend kann sie nicht mehr schreiben.
+- **Adresse der Website:** Auf der Kommandozeile gibt es keinen Hostnamen aus
+  dem Aufruf. Die Seiten werden über die Domain aus YRewrite abgerufen, ohne
+  YRewrite über die Adresse der Website aus den Systemeinstellungen. Diese muss
+  stimmen und vom Server aus erreichbar sein.
+
 Schlägt ein Eintrag fehl (z. B. weil die Seite nicht abrufbar ist), bleibt der
 bisherige Index-Eintrag erhalten. Der Eintrag wird nach 1, 5 und 30 Minuten
 erneut versucht und nach fünf Versuchen aufgegeben. Unter `Search it` >
