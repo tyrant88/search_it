@@ -5,7 +5,6 @@ use FriendsOfRedaxo\SearchIt\Cronjob\Reindex;
 use FriendsOfRedaxo\SearchIt\Cronjob\ClearCache;
 use FriendsOfRedaxo\SearchIt\Cronjob\Work;
 use FriendsOfRedaxo\SearchIt\EventHandler;
-use FriendsOfRedaxo\SearchIt\Plaintext\PlaintextConverter;
 use FriendsOfRedaxo\SearchIt\Search\Highlighter;
 
 rex_api_function::register('search_it_autocomplete', FriendsOfRedaxo\SearchIt\Api\Autocomplete::class);
@@ -133,15 +132,10 @@ if (rex::isBackend() && rex::getUser()) {
             'autoSubmitForm' => 1
         ));
     }
-    if (!$this->hasConfig('plainOrder')) {
+    if (!$this->hasConfig('selectors')) {
         $this->setConfig([
-            'plainOrder' => 'selectors,regex,textile,striptags',
-            'selectors' => "head,\nscript",
+            'selectors' => '',
             'regex' => '',
-            'textile' => true,
-            'striptags' => true,
-            'processparent' => false,
-            'plainText' => false,
         ]);
     }
     if (!$this->hasConfig('stats')) {
@@ -185,14 +179,8 @@ if ($this->getConfig('autoComplete') == 1) {
     }
 }
 
-// plaintext
-if ($this->getConfig('plaintext') == 1) {
-    require_once __DIR__ . '/functions/functions_plaintext.php';
-
-    if (rex::isBackend()) {
-        rex_extension::register('SEARCH_IT_PLAINTEXT', PlaintextConverter::extensionPointHandler(...));
-    }
-}
+// deprecated functions of the former plaintext plugin
+require_once __DIR__ . '/functions/functions_plaintext.php';
 
 // stats
 if (!rex_plugin::get('search_it', 'stats')->isAvailable()) {

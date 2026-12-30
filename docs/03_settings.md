@@ -15,7 +15,7 @@ werden.
     - [Suchergebnis](#einstellungen-suchergebnis)
     - [Zusätzliche Datenquellen](#einstellungen-quelle)
     - [Blacklist](#einstellungen-blacklist)
-- [Plaintext](#plaintext)
+- [Textaufbereitung](#plaintext)
 - [Search Highlighter](#search_highlighter)
 
 <a name="wartung"></a>
@@ -285,18 +285,18 @@ Schließt Begriffe, Artikel und Kategorien standardmäßig von der Suche aus.
 
 <a name="plaintext"></a>
 
-### Plaintext
+### Textaufbereitung
 
-> Tipp: Die Reihenfolge der nachfolgenden Optionen lässt sich per Drag & Drop
-> festlegen.
+Bestimmt, was vom Inhalt in den durchsuchten Text kommt. Immer entfernt werden
+`head`, `<script>` und `<style>` samt Inhalt, am Schluss alle HTML-Tags. Die
+drei Schritte dazwischen laufen in dieser Reihenfolge, soweit sie ausgefüllt
+sind. Ausführlich: [Textaufbereitung](40_plaintext.md).
 
- Option                                       | Erläuterung                                                                                                                                                                                                 
-----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- CSS-Selektoren                               | Kommagetrennte Liste an Selektoren, deren Inhalte von der Suche auschgeschlossen werden. Bspw. werden mit `div.donotsearch` alle Inhalte der entsprechenden `<div>`-Elemente nicht in den Index übernommen. 
- Reguläre Ausdrücke                           | Reguläre Ausdrücke, die im Suchindex ersetzt werden sollen. In jeder ungeraden Zeile wird das Suchmuster festgelegt, in jeder darauffolgenden Zeile das Ersetzungsmuster.                                   
- Textile parsen                               | Führt die Funktion `rex_textile::parse()` aus.                                                                                                                                                              
- HTML-Tags entfernen                          | Wendet die Funktion `strip_tags()` auf den Plaintext an.                                                                                                                                                    
- Standard-Plaintext-Konvertierung durchführen | Führt die Plaintext-Konvertierung von Search it zusätzlich aus.                                                                                                                                             
+ Option                              | Erläuterung
+-------------------------------------|---------------------------------------------------------------
+ Bereiche per HTML-Tags und CSS-Selektoren ausschließen | Kommagetrennte Liste an Tags und Selektoren, deren Inhalte nicht indexiert werden. Bspw. werden mit `div.donotsearch` alle Inhalte der entsprechenden `<div>`-Elemente nicht in den Index übernommen.
+ Attribute mit aufnehmen             | Attribute, deren Wert als Text mit indexiert wird, z. B. `img[alt], a[title]`. Ohne Angabe gehen Attribute beim Entfernen der HTML-Tags verloren.
+ Reguläre Ausdrücke                  | Reguläre Ausdrücke, die im Text ersetzt werden sollen. In jeder ungeraden Zeile wird das Suchmuster festgelegt, in jeder darauffolgenden Zeile das Ersetzungsmuster.
 
-> Hinweis: Um geänderte Plaintext-Einstellungen zu übernehmen, muss die
-> Indexierung erneut ausgeführt werden.
+> Hinweis: Um geänderte Einstellungen zu übernehmen, muss der Index neu
+> aufgebaut werden.

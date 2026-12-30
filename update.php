@@ -36,3 +36,19 @@ $addon->includeFile(__DIR__ . '/install.php');
 $cachePrefix = rex::getTable(rex::getTempPrefix() . 'search_it_');
 rex_sql::factory()->setQuery('DELETE FROM `' . $cachePrefix . 'cacheindex_ids`');
 rex_sql::factory()->setQuery('DELETE FROM `' . $cachePrefix . 'cache`');
+
+// text preparation: it is always applied now and cannot be switched off any more. Where it was switched
+// off its fields must not become active by the update. "parse textile" never had an effect, tags are
+// always removed and the steps have a fixed order.
+if (!$addon->getConfig('plaintext')) {
+    foreach (['selectors', 'attributes', 'regex'] as $field) {
+        $addon->setConfig($field, '');
+    }
+}
+foreach (['plaintext', 'plainText', 'textile', 'striptags', 'processparent', 'plainOrder', 'order'] as $obsolete) {
+    $addon->removeConfig($obsolete);
+}
+// boot.php recognises existing settings by this key
+if (!$addon->hasConfig('selectors')) {
+    $addon->setConfig('selectors', '');
+}

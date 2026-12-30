@@ -4,6 +4,7 @@ namespace FriendsOfRedaxo\SearchIt;
 
 use FriendsOfRedaxo\SearchIt\Helper\Logger;
 use FriendsOfRedaxo\SearchIt\Pdf\PdfConverter;
+use FriendsOfRedaxo\SearchIt\Plaintext\PlaintextConverter;
 use rex;
 use rex_addon;
 use rex_article;
@@ -1559,12 +1560,11 @@ class SearchIt
         }
 
         if ($process) {
-            $tags2nl = '~</?(address|blockquote|center|del|dir|div|dl|fieldset|form|h1|h2|h3|h4|h5|h6|hr|ins|isindex|menu|noframes|noscript|ol|p|pre|table|ul)[^>]+>~siu';
-            $_text = trim(strip_tags(preg_replace(array('~<(head|script).+?</(head|script)>~siu', $tags2nl, '~<[^>]+>~siu', '~[\n\r]+~siu', '~[\t ]+~siu'), array('', "\n", ' ', "\n", ' '), $_text)));
-            $_text = html_entity_decode($_text, ENT_QUOTES, 'UTF-8');
+            // the text preparation: always the same conversion, with the steps of the settings in between
+            $_text = PlaintextConverter::convert($_text, (string) (rex_addon::get('search_it')->getConfig('selectors') ?? ''));
         }
 
-        return preg_replace('~(\s+\n){2,}~', "\r\n", $_text);
+        return $_text;
     }
 
     /**

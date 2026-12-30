@@ -60,26 +60,6 @@
     width: 100%;
 }
 
-#search_it_plaintext_description dd {
-    padding-left: 16px;
-}
-
-.movesymbol {
-    font-size: 21px;
-}
-
-#sortable-elements {
-    float: none;
-    display: block;
-    width: 100%;
-    margin-top: 1em;
-    margin-bottom: 1em;
-    -webkit-box-sizing: border-box;
-    -moz-box-sizing: border-box;
-    box-sizing: border-box;
-}
-
-#sortable-elements .panel-edit,
 .include_checkboxes .panel {
     margin-bottom: 1px;
 }
@@ -129,4 +109,31 @@ body.rex-theme-dark #search_it_settings_folders {
 /* a disabled button gets the grey text of the browser, unreadable on the dark primary button */
 #search_it_queue_work_start[disabled] {
     color: #fff;
+}
+
+/* collapsible sections of the settings: an arrow shows that they open and whether they are open */
+#search_it_plaintext_form .panel-heading[data-toggle="collapse"],
+#search_it_settings_form .panel-heading[data-toggle="collapse"] {
+    cursor: pointer;
+}
+
+#search_it_plaintext_form .panel-heading[data-toggle="collapse"] .panel-title::before,
+#search_it_settings_form .panel-heading[data-toggle="collapse"] .panel-title::before {
+    content: "";
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin-right: 0.8em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    position: relative;
+    top: -0.2em;
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+}
+
+#search_it_plaintext_form .panel-heading.collapsed[data-toggle="collapse"] .panel-title::before,
+#search_it_settings_form .panel-heading.collapsed[data-toggle="collapse"] .panel-title::before {
+    top: -0.05em;
+    transform: rotate(-45deg);
 }

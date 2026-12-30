@@ -7,6 +7,9 @@
 - Abgearbeitet wird im Normalfall durch das Backend: am Ende des Requests, der etwas einreiht, und bei jedem weiteren Backend-Aufruf. Der neue Cronjob-Typ „Search it: Warteschlange abarbeiten“ fängt auf, was liegen bleibt. Er wird nicht automatisch angelegt und ist sinnvoll, wenn ein großer Neuaufbau ohne offenes Backend durchlaufen werden soll oder wenn Frontend oder Skripte in indexierte Tabellen schreiben. Die Seite „Warteschlange“ weist darauf hin.
 - Die schrittweise (inkrementelle) Indexierung im Backend entfällt. Ersatz ist „Jetzt abarbeiten“ auf der neuen Seite „Warteschlange“.
 - Der Knopf „Keyword-Index leeren“ auf der Seite „Wartung“ entfällt, der Keyword-Index wird beim Komplett-Neuaufbau bereinigt. `SearchIt::deleteKeywords()` ist deprecated und tut nichts mehr, ein Aufruf schreibt einen Hinweis ins System-Log. `SearchIt::needsKeywordReindex()` entfällt.
+- Der Reiter „Plaintext“ heißt jetzt „Textaufbereitung“ und lässt sich nicht mehr ein- und ausschalten: Es gibt nur noch eine Umwandlung in Text, mit drei einstellbaren Schritten in fester Reihenfolge (Bereiche ausschließen, Attribute aufnehmen, reguläre Ausdrücke). War die Funktion ausgeschaltet, leert das Update ihre Felder, damit sich nichts ändert. Entfallen sind das Verschieben per Drag & Drop (die Reihenfolge wurde ohnehin nie gespeichert) und die Optionen „Textile parsen“ (hatte nie eine Wirkung), „HTML-Tags entfernen“ (gilt immer) und „Standard-Plaintext-Konvertierung durchführen“. Konfigurationsschlüssel und der Extension Point `SEARCH_IT_PLAINTEXT` behalten ihre Namen.
+- Der indexierte Text ändert sich bei allen Installationen leicht, der nächste Komplett-Neuaufbau schreibt die betroffenen Einträge einmalig neu: Absätze bleiben überall als Zeilen erhalten (bisher nur ohne Plaintext-Funktion), Auszeichnung innerhalb eines Wortes erzeugt kein Leerzeichen mehr (bisher „REDAXO -Artikel“ ohne Plaintext-Funktion), weiche Trennzeichen (`&shy;`) werden entfernt. Stehen zwei Inline-Elemente ohne Leerzeichen direkt hintereinander, wachsen ihre Texte zusammen.
+- Eigener Code am Extension Point `SEARCH_IT_PLAINTEXT` bekommt immer den unbearbeiteten Inhalt. Bei eingeschalteter Plaintext-Funktion bekam er bisher deren Ergebnis als Array.
 - `generateIndex()` gibt 0 zurück, wenn alles abgearbeitet wurde, sonst die Zahl der noch offenen Einträge (mindestens 4). Eine nicht gefundene Seite (HTTP 404) zählt nicht mehr als Fehler, ihr Eintrag wird entfernt.
 - `EventHandler::reindexColumns()` gibt nichts mehr zurück und überschreibt damit nicht mehr den Wert des Extension Points.
 - Mindestversion REDAXO 5.13.
@@ -23,6 +26,7 @@
 - Eigene Einträge: `FriendsOfRedaxo\SearchIt\Index\Queue::add()`.
 - Cronjob „Search it: Reindexieren“: neues Feld „Zeitbudget in Sekunden“ (Standard 0 = ohne Grenze). Mit einer Grenze bleibt der Rest in der Warteschlange.
 - Der Keyword-Index der Ähnlichkeitssuche wird am Ende eines Komplett-Neuaufbaus bereinigt: Wörter, die in keinem Inhalt mehr vorkommen, werden entfernt. Bisher blieb jedes je indexierte Wort stehen, bis der Keyword-Index von Hand geleert wurde. Die Tabelle `…search_it_keywords` bekommt dafür die Spalte `lastseen`.
+- Textaufbereitung: neuer Schritt „Attribute mit aufnehmen“, z. B. `img[alt], a[title]`. Der Wert des Attributs wird als Text mit indexiert, damit lassen sich Alt-Texte und Titel finden, ohne im HTML-Quellcode zu suchen.
 - Nach einer Änderung an den Verfahren der Ähnlichkeitssuche wird der Keyword-Index nicht mehr geleert: Jedes Keyword bekommt beim Speichern die Werte der aktuellen Verfahren, ein Komplett-Neuaufbau aktualisiert so alle. Die Ähnlichkeitssuche hat dabei keine Lücke mehr.
 
 **Fixes**
@@ -34,6 +38,9 @@
 - `unindexDeletedColumnRows()` gleicht `rex_article` über `id` statt `pid` ab.
 - Beim Update werden liegen gebliebene Tabellen `…search_it_index_shadow` und `…_old` aus abgebrochenen Neuaufbauten entfernt.
 - Ähnlichkeitssuche mit „Konjunktive Suche (AND)“ und der Option „auch dann durchführen, wenn Ergebnisse vorhanden sind“: Jedes ähnliche Wort wurde zur Pflichtbedingung, die Suche lieferte dadurch meist keine Treffer. Ähnliche Wörter gelten jetzt nur als Alternative zu ihrem Suchwort und werden gleichmäßig auf die Suchwörter verteilt, statt dass das erste Wort die Höchstzahl der Suchbegriffe allein aufbraucht. Beim Update wird der Suchcache geleert.
+- Textaufbereitung: Beim Entfernen per CSS-Selektor konnte Text zwischen Elementen der obersten Ebene verloren gehen.
+- Der Inhalt von `<style>`-Elementen landete als Text im Index. `head`, `<script>` und `<style>` werden jetzt immer samt Inhalt entfernt, mit und ohne Textaufbereitung und unabhängig von den dort eingetragenen Selektoren.
+- Die Plaintext-Funktion wurde nur im Backend und in der Console angewendet. Indexierte ein Cronjob in der Umgebung „Frontend“ oder eigener Code im Frontend, entstand der Text ohne sie.
 
 ## Version 7.4.0 (2026-11-30)
 - Neu: Einstellung „Verbindungsoptionen → Hostnamen“ (`proxy_ignore`). Für die dort eingetragenen Hostnamen (kommagetrennt, z. B. `localhost,127.0.0.1`) ignoriert Search it beim Indexieren den in der `config.yml` gesetzten `socket_proxy` und ruft die Seiten direkt ab. Hilfreich bei lokaler Entwicklung hinter einem Pflicht-Proxy. Die Einstellung ist standardmäßig leer, ohne Eintrag ändert sich nichts. thx @KuehhornIT (#491)

@@ -178,15 +178,14 @@ ggf. das Suchausgabe-Modul an die Datenbanktabelle angepasst werden, siehe:
 
 ### Module, Blöcke, Artikel oder bestimmte Abschnitte filtern
 
-Die Plaintext-Funktion hat die Möglichkeit, anhand bestimmter Selektoren Inhalte
-auszuschließen. So werden bspw. `<header>` oder `<footer>` nicht indexiert. Mit
+Die Textaufbereitung kann anhand bestimmter Selektoren Inhalte ausschließen. So werden bspw. `<header>` oder `<footer>` nicht indexiert. Mit
 diesem Trick können auch ganze Module von der Suche ausschließen.
 
 ```html
 <section class="donotsearch">REX_VALUE[1]</section>
 ```
 
-**Beispiel Plaintext-Selektor:** `section.donotsearch`
+**Beispiel CSS-Selektor in der Textaufbereitung:** `section.donotsearch`
 
 Auf dieselbe Weise lassen sich auch Artikel oder Kategorien von der Indexierung
 ausschließen, indem eine passende Klasse dem `<body>`-Tag zugewiesen wird.

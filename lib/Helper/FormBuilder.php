@@ -39,6 +39,9 @@ class FormBuilder
                 case 'text':
                     $n['label'] = '<label for="' . $element['id'] . '">' . $element['label'] . '</label>';
                     $n['field'] = '<textarea name="' . $element['name'] . '" class="form-control" id="' . $element['id'] . '" rows="10" cols="20">' . $element['value'] . '</textarea>';
+                    if (isset($element['notice']) && '' !== $element['notice']) {
+                        $n['note'] = $element['notice'];
+                    }
                     break;
 
                 case 'select':

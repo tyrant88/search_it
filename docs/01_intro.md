@@ -46,7 +46,7 @@ führt zur schnelleren Anzeige von Suchergebnissen.
 
 ## Features (ehemals Plugins)
 
-Die ehemaligen Plugins `Plaintext`, `Statistik`, `Autocomplete`, `Reindex` und `Search Highlighter` sind seit Version 7.0 vollständig in Search it integriert und werden über die Einstellungen konfiguriert.
+Die ehemaligen Plugins `Plaintext`, `Statistik`, `Autocomplete`, `Reindex` und `Search Highlighter` sind seit Version 7.0 vollständig in Search it integriert und werden über die Einstellungen konfiguriert. `Plaintext` heißt seit Version 8.0 „Textaufbereitung“.
 
 ## Erste Schritte
 
