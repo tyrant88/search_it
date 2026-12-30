@@ -6,7 +6,6 @@ use FriendsOfRedaxo\SearchIt\EventHandler;
 use FriendsOfRedaxo\SearchIt\Index\Queue;
 use FriendsOfRedaxo\SearchIt\Index\Rebuild;
 use FriendsOfRedaxo\SearchIt\Index\Worker;
-use FriendsOfRedaxo\SearchIt\SearchIt;
 use rex_addon;
 use rex_cronjob;
 use rex_i18n;
@@ -37,10 +36,6 @@ class Reindex extends rex_cronjob
 
             case 1:
             default:
-                $search_it = new SearchIt();
-                if ($search_it->needsKeywordReindex()) {
-                    $search_it->deleteKeywords();
-                }
                 $count = Rebuild::enqueue();
                 break;
         }

@@ -5,7 +5,6 @@ namespace FriendsOfRedaxo\SearchIt\Console;
 use FriendsOfRedaxo\SearchIt\Index\Queue;
 use FriendsOfRedaxo\SearchIt\Index\Rebuild;
 use FriendsOfRedaxo\SearchIt\Index\Worker;
-use FriendsOfRedaxo\SearchIt\SearchIt;
 use rex_console_command;
 use rex_i18n;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,11 +24,6 @@ class ReindexCommand extends rex_console_command
     {
         $io = $this->getStyle($input, $output);
         $io->title('search_it reindex');
-
-        $search_it = new SearchIt();
-        if ($search_it->needsKeywordReindex()) {
-            $search_it->deleteKeywords();
-        }
 
         $count = Rebuild::enqueue();
         $io->writeln(rex_i18n::rawMsg('search_it_queue_rebuild_queued', $count));

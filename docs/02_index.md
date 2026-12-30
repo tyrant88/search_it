@@ -144,6 +144,7 @@ Am Ende eines Komplett-Neuaufbaus wird auch der Keyword-Index der
 entfernt. Das betrifft auch Suchwörter von Besuchern, die nirgends vorkommen.
 Solange es aufgegebene Einträge in der Warteschlange gibt, bleibt der
 Keyword-Index unverändert.
+Den Knopf „Keyword-Index leeren“ gibt es deshalb nicht mehr.
 
 - Backend: `Search it` > `Warteschlange` > `Komplett-Neuaufbau starten` reiht
   ein, `Jetzt abarbeiten` arbeitet im Browser ab.

@@ -43,6 +43,9 @@ class KeywordStore
      *
      * @param array $keywords Array of ['search' => string, 'clang' => int|false]
      * @param bool $doCount Whether to increment the count on duplicate
+     *
+     * A keyword that is already stored gets the codes of the current similarity settings: after the
+     * settings changed the keyword index does not have to be emptied, a rebuild renews every keyword.
      */
     public function storeKeywords(array $keywords, bool $doCount = true): void
     {
@@ -90,6 +93,7 @@ class KeywordStore
                     VALUES
                     %s
                     ON DUPLICATE KEY UPDATE count = count + %d,
+                        soundex = VALUES(soundex), metaphone = VALUES(metaphone), colognephone = VALUES(colognephone),
                         lastseen = IF(lastseen IS NULL OR lastseen < NOW() - INTERVAL %d HOUR, NOW(), lastseen)",
                     self::getTempTablePrefix() . 'search_it_keywords',
                     implode(',', $simWordsTeil),
@@ -132,14 +136,5 @@ class KeywordStore
             ['start' => $rebuildStart],
         );
         return (int) $sql->getRows();
-    }
-
-    /**
-     * Deletes all stored keywords.
-     */
-    public function deleteKeywords(): void
-    {
-        $kw_sql = rex_sql::factory();
-        $kw_sql->setQuery(sprintf('TRUNCATE TABLE `%s`', self::getTempTablePrefix() . 'search_it_keywords'));
     }
 }

@@ -4,7 +4,6 @@ use FriendsOfRedaxo\SearchIt\EventHandler;
 use FriendsOfRedaxo\SearchIt\Index\Queue;
 use FriendsOfRedaxo\SearchIt\Index\Rebuild;
 use FriendsOfRedaxo\SearchIt\Index\Worker;
-use FriendsOfRedaxo\SearchIt\SearchIt;
 
 /** @var rex_addon $this */
 
@@ -29,10 +28,6 @@ if ('' !== $do) {
     } else {
         switch ($do) {
             case 'rebuild':
-                $search_it = new SearchIt();
-                if ($search_it->needsKeywordReindex()) {
-                    $search_it->deleteKeywords();
-                }
                 $count = Rebuild::enqueue();
                 // this request starts with the work once the page has been sent
                 EventHandler::scheduleWorker();

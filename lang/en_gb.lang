@@ -89,7 +89,7 @@ search_it_settings_include = Include database tables
 search_it_settings_submitbutton = Save settings
 search_it_settings_saved = Settings saved
 search_it_settings_saved_warning = The search index has to be rebuilt.
-search_it_settings_saved_warning_similarwords = Similarity search settings have been changed. The keyword index will be automatically rebuilt on next reindex.
+search_it_settings_saved_warning_similarwords = Similarity search settings have been changed. The keyword index is updated by the next complete rebuild.
 
 search_it_generate_actions_title = Actions
 search_it_generate_full = Generate complete index
@@ -98,10 +98,6 @@ search_it_generate_delete_cache = Search it: Clear search cache
 search_it_generate_delete_cache_text = If recreation of the index is not nescessary, the search cache can be deleted exclusively.
 search_it_generate_cache_deleted = Search cache was cleared
 search_it_generate_cache_deleted_error = Error while deleting the search cache
-search_it_generate_delete_keywords = Truncate keyword index
-search_it_generate_delete_keywords_text = Deletes all keywords collected during the indexing process and with searches. These keywords are nescessary for the fuzzy search and should not be deleted.
-search_it_generate_delete_keywords_confirm = Do you really want to delete all keywords?
-search_it_generate_keywords_deleted = Keywords deleted
 search_it_generate_inprogress = Generating index. There will be a message when the process is complete.
 search_it_generate_done = Index generated
 search_it_generate_error = Error while indexing <br> Details in <a href="/redaxo/index.php?page=system/log">REDAXO SystemLog</a>

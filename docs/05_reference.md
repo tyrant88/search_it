@@ -28,7 +28,6 @@ Der alte Klassenname `search_it` funktioniert weiterhin (deprecated).
  `deleteIndex(): void`                                                                                         | Löscht den kompletten Suchindex.
  `deleteIndexForType(string $texttype): void`                                                                  | Löscht den Index für einen bestimmten Texttyp.
  `deleteCache(): void`                                                                                         | Löscht den Such-Cache.
- `deleteKeywords(): void`                                                                                      | Löscht den Keyword-Index.
 
 ## Warteschlange
 

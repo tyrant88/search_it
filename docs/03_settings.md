@@ -26,7 +26,6 @@ werden.
 ------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  Zur Warteschlange            | Der Index wird über die Warteschlange neu aufgebaut („Komplett-Neuaufbau starten“). Er wird dabei nicht geleert, die Suche funktioniert währenddessen weiter. Siehe [Indexierung](02_index.md).
  Suchcache löschen            | Wenn eine Neuindexierung nicht erforderlich ist, kann auch ausschließlich der Cache gelöscht werden.                                                                                                            
- Keyword-Index leeren         | Löscht alle Keywords, die bei der Indexierung oder über Suchanfragen gesammelt wurden. Da diese Keywords z. B. für die Ähnlichkeitssuche gebraucht werden, sollten diese nur in Ausnahmefällen gelöscht werden. 
  Statistik löschen            | Setzt die Statistik zurück. Die Anzahl aller gesuchten Begriffe wird auf 0 gesetzt.                                                                                                                             
 
 <a name="warteschlange"></a>

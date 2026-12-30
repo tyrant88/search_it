@@ -17,6 +17,7 @@ use rex_extension;
 use rex_extension_point;
 use rex_file;
 use rex_i18n;
+use rex_logger;
 use rex_path;
 use rex_request;
 use rex_socket;
@@ -320,11 +321,6 @@ class SearchIt
      */
     public function generateIndex(): int
     {
-        // auto-clean keyword index if similarwords settings changed
-        if ($this->needsKeywordReindex()) {
-            $this->deleteKeywords();
-        }
-
         Rebuild::enqueue();
         Worker::run();
 
@@ -2532,9 +2528,15 @@ class SearchIt
         $this->keywordStore->storeKeywords($_keywords, $_doCount);
     }
 
+    /**
+     * Did empty the keyword index.
+     *
+     * @deprecated since 8.0, does nothing: a complete rebuild keeps the keyword index current. Emptying it
+     *      would only leave the similarity search without words until the next complete rebuild.
+     */
     public function deleteKeywords(): void
     {
-        $this->keywordStore->deleteKeywords();
+        rex_logger::factory()->warning('search_it: deleteKeywords() does nothing since version 8.0, a complete rebuild keeps the keyword index current. Please remove the call.');
     }
 
     /**
@@ -2547,39 +2549,6 @@ class SearchIt
     {
         return $this->keywordStore->removeUnseenKeywords($rebuildStart);
     }
-
-    /**
-     * Checks if the keyword index columns match the current similarwords settings.
-     * Returns true if keywords should be rebuilt (e.g. colognephone column empty but mode requires it).
-     */
-    public function needsKeywordReindex(): bool
-    {
-        $sql = rex_sql::factory();
-        $count = $sql->getArray('SELECT COUNT(*) as cnt FROM `' . self::getTempTablePrefix() . 'search_it_keywords` WHERE keyword != ""');
-        $total = (int) ($count[0]['cnt'] ?? 0);
-
-        if ($total === 0) {
-            return false; // no keywords at all, will be built during indexing
-        }
-
-        $checks = [
-            self::SIMILARWORDS_SOUNDEX => 'soundex',
-            self::SIMILARWORDS_METAPHONE => 'metaphone',
-            self::SIMILARWORDS_COLOGNEPHONE => 'colognephone',
-        ];
-
-        foreach ($checks as $flag => $column) {
-            if ($this->similarwordsMode & $flag) {
-                $filled = $sql->getArray('SELECT COUNT(*) as cnt FROM `' . self::getTempTablePrefix() . 'search_it_keywords` WHERE `' . $column . '` != ""');
-                if ((int) ($filled[0]['cnt'] ?? 0) === 0) {
-                    return true; // column should be filled but is empty
-                }
-            }
-        }
-
-        return false;
-    }
-
 
     /**
      * Executes the search.

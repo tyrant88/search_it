@@ -85,10 +85,6 @@ search_it_generate_delete_cache = Search it: Limpar cachê de busca
 search_it_generate_delete_cache_text = Se um re-indexação não é necessária, o cache também pode ser totalmente excluído.
 search_it_generate_cache_deleted = Cachê de busca foi apagado
 search_it_generate_cache_deleted_error = Erro ao apagar o cache de busca
-search_it_generate_delete_keywords = Esvaziar o Index de palavras-chave
-search_it_generate_delete_keywords_text = Apaga todas as palavras-chave que foram coletadas através de indexação ou solicitações de busca. Essas palavras-chave são utilizadas para a busca por similiridade, entre outras,  e não devem ser deletadas.
-search_it_generate_delete_keywords_confirm = Você realmente deseja deletar todas as palavras-chave?
-search_it_generate_keywords_deleted = Plavras-chave deletadas
 search_it_generate_inprogress = Gerando Index. Uma mensagem aparecerá ao término do processo.
 search_it_generate_done = Index criado
 search_it_generate_error = Index Error <br> Details im <a href="/redaxo/index.php?page=system/log">REDAXO SystemLog</a>

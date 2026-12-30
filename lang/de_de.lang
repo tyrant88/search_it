@@ -89,7 +89,7 @@ search_it_settings_include = Datenbankspalten in die Suche einschließen
 search_it_settings_submitbutton = Einstellungen speichern
 search_it_settings_saved = Einstellungen wurden gespeichert
 search_it_settings_saved_warning = Der Suchindex muss erneuert werden.
-search_it_settings_saved_warning_similarwords = Die Ähnlichkeitssuche wurde geändert. Der Keyword-Index wird beim nächsten Reindex automatisch neu aufgebaut.
+search_it_settings_saved_warning_similarwords = Die Ähnlichkeitssuche wurde geändert. Der Keyword-Index wird beim nächsten Komplett-Neuaufbau aktualisiert.
 
 search_it_generate_actions_title = Aktionen
 search_it_generate_full = Index vollständig erstellen
@@ -98,10 +98,6 @@ search_it_generate_delete_cache = Search it: Suchcache löschen
 search_it_generate_delete_cache_text = Wenn eine Neuindexierung nicht erforderlich ist, kann auch ausschließlich der Cache gelöscht werden.
 search_it_generate_cache_deleted = Suchcache wurde gelöscht
 search_it_generate_cache_deleted_error = Fehler beim Löschen des Suchcaches
-search_it_generate_delete_keywords = Keyword-Index leeren
-search_it_generate_delete_keywords_text = Löscht alle Keywords, die bei der Indexierung oder über Suchanfragen gesammelt wurden. Diese Keywords werden unter anderem für die Ähnlichkeitssuche gebraucht und sollten nicht gelöscht werden.
-search_it_generate_delete_keywords_confirm = Wirklich alle Keywords löschen?
-search_it_generate_keywords_deleted = Alle Keywords wurden gelöscht
 search_it_generate_inprogress = Index wird erstellt. Es erscheint eine Nachricht, wenn der Index erstellt wurde.
 search_it_generate_done = Index wurde erstellt
 search_it_generate_error = Fehler bei der Indexierung <br> Details im <a href="index.php?page=system/log">REDAXO SystemLog</a>

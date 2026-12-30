@@ -85,10 +85,6 @@ search_it_generate_delete_cache = Search it: Eliminar caché de búsqueda
 search_it_generate_delete_cache_text = Si no es necesario reindexar, solo se puede eliminar el caché.
 search_it_generate_cache_deleted = La memoria caché de búsqueda ha sido eliminada
 search_it_generate_cache_deleted_error = Error al eliminar la memoria caché de búsqueda
-search_it_generate_delete_keywords = Índice de palabras clave vacías
-search_it_generate_delete_keywords_text = Elimina todas las palabras clave recopiladas durante la indexación o mediante consultas de búsqueda. Estas palabras clave se utilizan, entre otras cosas, para la búsqueda de similitud y no se deben eliminar.
-search_it_generate_delete_keywords_confirm = ¿Realmente borras todas las palabras clave?
-search_it_generate_keywords_deleted = Todas las palabras clave han sido eliminadas
 search_it_generate_inprogress = El índice es creado. Aparece un mensaje cuando se crea el índice.
 search_it_generate_done = El índice fue creado
 search_it_generate_error = Error de indexación<br>Detalles en <a href="/redaxo/index.php?page=system/log">REDAXO SystemLog</a>

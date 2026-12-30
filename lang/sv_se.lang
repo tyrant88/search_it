@@ -85,10 +85,6 @@ search_it_generate_delete_cache = Search it: Rensa sökcachen
 search_it_generate_delete_cache_text = Om en nyindexering inte är nödvändig kan enbart cachen raderas.
 search_it_generate_cache_deleted = Sökcachen raderades.
 search_it_generate_cache_deleted_error = Fel vid radering av cachen.
-search_it_generate_delete_keywords = Tömma nyckelord-index
-search_it_generate_delete_keywords_text = Ta bort alla sökord som samlats in under indexeringsprocessen och/eller med sökningar. Dessa nyckelord är bl.a. nödvändiga för den likhetssökningen och bör inte raderas.
-search_it_generate_delete_keywords_confirm = Vill du verkligen ta bort alla nyckelord?
-search_it_generate_keywords_deleted = Nyckelorden raderades
 search_it_generate_inprogress = Generera index. Det kommer ett meddelande när processen är klar.
 search_it_generate_done = Index har genererats
 search_it_generate_error = Fel vid indexering <br> detaljer i <a href="/redaxo/index.php?page=system/log"> REDAXO SystemLog </a>

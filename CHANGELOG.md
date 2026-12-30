@@ -6,6 +6,7 @@
 - Die automatische Indexierung läuft über eine Warteschlange: Änderungen im Backend (Slices, Artikel, Kategorien, Medien, Formulare, URL-Addon) werden eingereiht und abgearbeitet, nachdem die Seite ausgeliefert ist. Das Speichern wartet nicht mehr auf die Indexierung, der Index ist dafür erst kurz danach aktuell. Wer das bisherige Verhalten braucht, aktiviert unter „Einstellungen → Indexierung“ die Option „Änderungen sofort im Request indexieren“.
 - Abgearbeitet wird im Normalfall durch das Backend: am Ende des Requests, der etwas einreiht, und bei jedem weiteren Backend-Aufruf. Der neue Cronjob-Typ „Search it: Warteschlange abarbeiten“ fängt auf, was liegen bleibt. Er wird nicht automatisch angelegt und ist sinnvoll, wenn ein großer Neuaufbau ohne offenes Backend durchlaufen werden soll oder wenn Frontend oder Skripte in indexierte Tabellen schreiben. Die Seite „Warteschlange“ weist darauf hin.
 - Die schrittweise (inkrementelle) Indexierung im Backend entfällt. Ersatz ist „Jetzt abarbeiten“ auf der neuen Seite „Warteschlange“.
+- Der Knopf „Keyword-Index leeren“ auf der Seite „Wartung“ entfällt, der Keyword-Index wird beim Komplett-Neuaufbau bereinigt. `SearchIt::deleteKeywords()` ist deprecated und tut nichts mehr, ein Aufruf schreibt einen Hinweis ins System-Log. `SearchIt::needsKeywordReindex()` entfällt.
 - `generateIndex()` gibt 0 zurück, wenn alles abgearbeitet wurde, sonst die Zahl der noch offenen Einträge (mindestens 4). Eine nicht gefundene Seite (HTTP 404) zählt nicht mehr als Fehler, ihr Eintrag wird entfernt.
 - `EventHandler::reindexColumns()` gibt nichts mehr zurück und überschreibt damit nicht mehr den Wert des Extension Points.
 - Mindestversion REDAXO 5.13.
@@ -22,6 +23,7 @@
 - Eigene Einträge: `FriendsOfRedaxo\SearchIt\Index\Queue::add()`.
 - Cronjob „Search it: Reindexieren“: neues Feld „Zeitbudget in Sekunden“ (Standard 0 = ohne Grenze). Mit einer Grenze bleibt der Rest in der Warteschlange.
 - Der Keyword-Index der Ähnlichkeitssuche wird am Ende eines Komplett-Neuaufbaus bereinigt: Wörter, die in keinem Inhalt mehr vorkommen, werden entfernt. Bisher blieb jedes je indexierte Wort stehen, bis der Keyword-Index von Hand geleert wurde. Die Tabelle `…search_it_keywords` bekommt dafür die Spalte `lastseen`.
+- Nach einer Änderung an den Verfahren der Ähnlichkeitssuche wird der Keyword-Index nicht mehr geleert: Jedes Keyword bekommt beim Speichern die Werte der aktuellen Verfahren, ein Komplett-Neuaufbau aktualisiert so alle. Die Ähnlichkeitssuche hat dabei keine Lücke mehr.
 
 **Fixes**
 - `indexArticle()`, `indexURL()`, `indexColumn()` und `indexFile()` ersetzen den alten Eintrag in einer Transaktion, statt ihn vorab zu löschen. Schlägt der Abruf fehl, bleibt der alte Eintrag stehen.
