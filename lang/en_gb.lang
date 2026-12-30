@@ -318,6 +318,6 @@ search_it_settings_queue_text = Changes are queued and processed after the page 
 search_it_settings_queue_request_seconds_label = Time budget at the end of a request in seconds
 search_it_settings_index_sync_label = Index changes within the request right away (as before version 8, for environments without processing after the response)
 search_it_queue_sync_active = Changes are indexed within the request right away (setting under "Indexing"). A rebuild is only processed by the cronjob, the console or "Process now".
-search_it_queue_no_cronjob = There is no active cronjob "Search it: process queue". The queue is then only processed by backend requests. That is enough if content is only edited in the backend. The cronjob is useful if a large rebuild should finish without an open backend, or if the frontend or scripts write to indexed tables.
+search_it_queue_no_cronjob = There is no active cronjob "Search it: process queue". The queue is then only processed by backend requests. That is enough if content is only edited in the backend.<br>The cronjob is useful if a large rebuild should finish without an open backend, or if the frontend or scripts write to indexed tables.
 search_it_queue_worked = Processed: {0} done, {1} failed.
 search_it_queue_rebuild_finished = Last complete rebuild finished: {0}

@@ -319,6 +319,6 @@ search_it_settings_queue_text = Änderungen werden eingereiht und abgearbeitet, 
 search_it_settings_queue_request_seconds_label = Zeitbudget am Ende eines Requests in Sekunden
 search_it_settings_index_sync_label = Änderungen sofort im Request indexieren (wie vor Version 8, für Umgebungen ohne Verarbeitung nach dem Ausliefern)
 search_it_queue_sync_active = Änderungen werden sofort im Request indexiert (Einstellung unter „Indexierung“). Ein Neuaufbau wird nur über den Cronjob, die Console oder „Jetzt abarbeiten“ abgearbeitet.
-search_it_queue_no_cronjob = Es gibt keinen aktiven Cronjob „Search it: Warteschlange abarbeiten“. Die Warteschlange wird dann nur durch Aufrufe im Backend abgearbeitet. Das genügt, wenn Inhalte nur im Backend gepflegt werden. Sinnvoll ist der Cronjob, wenn ein großer Neuaufbau ohne offenes Backend durchlaufen soll oder wenn Frontend oder Skripte in indexierte Tabellen schreiben.
+search_it_queue_no_cronjob = Es gibt keinen aktiven Cronjob „Search it: Warteschlange abarbeiten“. Die Warteschlange wird dann nur durch Aufrufe im Backend abgearbeitet. Das genügt, wenn Inhalte nur im Backend gepflegt werden.<br>Sinnvoll ist der Cronjob, wenn ein großer Neuaufbau ohne offenes Backend durchlaufen werden soll oder wenn Frontend oder Skripte in indexierte Tabellen schreiben.
 search_it_queue_worked = Abgearbeitet: {0} erledigt, {1} fehlgeschlagen.
 search_it_queue_rebuild_finished = Letzter Komplett-Neuaufbau abgeschlossen: {0}
