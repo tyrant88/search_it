@@ -272,6 +272,7 @@ search_it_settings_proxy_ignore_placeholder = z.B. localhost,127.0.0.1,::1
 search_it_cronjob_work = Search it: Warteschlange abarbeiten
 search_it_cronjob_work_time = Zeitbudget in Sekunden
 search_it_cronjob_work_time_notice = So lange arbeitet ein Lauf höchstens. Mit echtem Cron (Umgebung „Skript“) und einem Intervall von einer Minute passen 50 Sekunden. Läuft der Cronjob nur über Seitenaufrufe (Umgebung „Frontend“ oder „Backend“), sind 10 bis 15 Sekunden und der Ausführungszeitpunkt „Skriptende“ sinnvoll.
+search_it_cronjob_reindex_time_notice = So lange arbeitet der Lauf nach dem Einreihen höchstens ab. 0 = ohne Grenze, bis alles abgearbeitet ist. Was bei einer Grenze offen bleibt, bleibt in der Warteschlange und wird vom Backend, vom Cronjob „Search it: Warteschlange abarbeiten“ oder von <code>search_it:work</code> abgearbeitet.
 search_it_queue_worker_busy = Die Warteschlange wird gerade von einem anderen Prozess abgearbeitet.
 search_it_queue_work_result = {0} erledigt, {1} fehlgeschlagen, {2} noch offen
 search_it_queue_failed_entries = {0} Einträge sind endgültig fehlgeschlagen und werden nicht mehr versucht.
@@ -279,7 +280,6 @@ search_it_queue_rebuild_queued = {0} Einträge für den Neuaufbau eingereiht.
 search_it_queue_rebuild_async = Der Neuaufbau ist eingereiht und wird über die Warteschlange abgearbeitet.
 search_it_queue = Warteschlange
 search_it_queue_goto = Zur Warteschlange
-search_it_queue_info = Änderungen im Backend werden eingereiht und nach dem Ausliefern der Seite abgearbeitet. Was dabei liegen bleibt, holt der nächste Aufruf im Backend ab, außerdem der Cronjob „Search it: Warteschlange abarbeiten“ oder <code>search_it:work</code>. Bei einem Neuaufbau bleibt der Index bestehen: Jeder Eintrag ersetzt nur sein Ziel, verwaiste Einträge werden am Ende entfernt.
 search_it_queue_empty = Die Warteschlange ist leer.
 search_it_queue_type = Typ
 search_it_queue_open = offen

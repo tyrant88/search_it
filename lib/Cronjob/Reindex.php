@@ -50,7 +50,10 @@ class Reindex extends rex_cronjob
             $messages[] = rex_i18n::rawMsg('search_it_queue_rebuild_queued', $count);
         }
 
-        $result = Worker::run();
+        // 0 = no limit; what is left stays in the queue for the backend, the cronjob "Work" or the console
+        $seconds = max(0, (int) $this->getParam('time', 0));
+
+        $result = Worker::run($seconds);
         if (!$result['started']) {
             // the running worker processes the entries
             $messages[] = rex_i18n::rawMsg('search_it_queue_worker_busy');
@@ -82,6 +85,13 @@ class Reindex extends rex_cronjob
                 ],
                 'default' => '1',
                 'notice' => rex_i18n::msg('search_it_generate_actions_title'),
+            ],
+            [
+                'label' => rex_i18n::msg('search_it_cronjob_work_time'),
+                'name' => 'time',
+                'type' => 'text',
+                'default' => '0',
+                'notice' => rex_i18n::msg('search_it_cronjob_reindex_time_notice'),
             ],
         ];
     }

@@ -92,7 +92,9 @@ durchgehend, Änderungen aus der Redaktion kommen vor dem Neuaufbau an die Reihe
   ein, `Jetzt abarbeiten` arbeitet im Browser ab.
 - Console: `search_it:reindex` reiht ein und arbeitet bis zum Ende ab,
   `search_it:reindex --async` reiht nur ein.
-- Cronjob `Search it: Reindexieren` reiht ein und arbeitet ab.
+- Cronjob `Search it: Reindexieren` reiht ein und arbeitet ab. Mit dem Feld
+  „Zeitbudget in Sekunden“ lässt sich der Lauf begrenzen (0 = ohne Grenze), der
+  Rest bleibt in der Warteschlange.
 - PHP: `(new SearchIt())->generateIndex()` reiht ein und arbeitet ab.
 
 Die schrittweise Indexierung aus früheren Versionen gibt es nicht mehr.

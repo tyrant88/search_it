@@ -20,6 +20,7 @@
 - Beim Hochladen und Ändern einer Datei im Medienpool wird auch ihr Inhalt indexiert, wenn der Medienpool indexiert wird. Bisher geschah das nur beim Neuaufbau.
 - `SearchIt::removeOrphanedIndexEntries()`, `unindexColumnRow()`, `unindexFile()`, `unindexMediaFile()`, `getLastIndexError()`.
 - Eigene Einträge: `FriendsOfRedaxo\SearchIt\Index\Queue::add()`.
+- Cronjob „Search it: Reindexieren“: neues Feld „Zeitbudget in Sekunden“ (Standard 0 = ohne Grenze). Mit einer Grenze bleibt der Rest in der Warteschlange.
 
 **Fixes**
 - `indexArticle()`, `indexURL()`, `indexColumn()` und `indexFile()` ersetzen den alten Eintrag in einer Transaktion, statt ihn vorab zu löschen. Schlägt der Abruf fehl, bleibt der alte Eintrag stehen.

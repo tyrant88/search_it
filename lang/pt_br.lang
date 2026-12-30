@@ -254,6 +254,7 @@ search_it_stats_searchterm_timestats_title0_single = {0}
 search_it_cronjob_work = Search it: process queue
 search_it_cronjob_work_time = Time budget in seconds
 search_it_cronjob_work_time_notice = A run works for this long at most. With a real cron (environment "Script") and an interval of one minute, 50 seconds fit. If the cronjob is only triggered by page requests (environment "Frontend" or "Backend"), use 10 to 15 seconds and the execution moment "Execution ending".
+search_it_cronjob_reindex_time_notice = The run works for this long at most after queueing. 0 = no limit, until everything is processed. With a limit, what is still open stays in the queue and is processed by the backend, the cronjob "Search it: process queue" or <code>search_it:work</code>.
 search_it_queue_worker_busy = The queue is being processed by another process.
 search_it_queue_work_result = {0} done, {1} failed, {2} still open
 search_it_queue_failed_entries = {0} entries have failed for good and are not retried.
@@ -261,7 +262,6 @@ search_it_queue_rebuild_queued = {0} entries queued for the rebuild.
 search_it_queue_rebuild_async = The rebuild is queued and will be processed by the queue.
 search_it_queue = Queue
 search_it_queue_goto = Go to the queue
-search_it_queue_info = Changes made in the backend are queued and processed after the page has been sent. What is left is picked up by the next backend request, by the cronjob "Search it: process queue" or by <code>search_it:work</code>. A rebuild keeps the index: every entry replaces only its target, orphaned entries are removed at the end.
 search_it_queue_empty = The queue is empty.
 search_it_queue_type = Type
 search_it_queue_open = open
