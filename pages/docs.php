@@ -36,6 +36,18 @@ echo rex_view::title($this->i18n('title') . ' <small>(' . $this->getProperty('ve
     rex_markdown::HIGHLIGHT_PHP => true,
 ]);
 
+// links between the docs files work on GitHub as "02_index.md", in the backend they have to point to this page
+$Content = preg_replace_callback(
+    '~href="(\d{2}_[A-Za-z0-9_-]+)\.md(#[^"]*)?"~',
+    static function (array $match) use ($mdFiles): string {
+        if (!array_key_exists($match[1], $mdFiles)) {
+            return $match[0];
+        }
+        return 'href="' . rex_escape(rex_url::backendPage('search_it/docs', ['mdfile' => $match[1]], false)) . ($match[2] ?? '') . '"';
+    },
+    $Content,
+) ?? $Content;
+
 $fragment = new rex_fragment();
 $fragment->setVar('content', $Content, false);
 $fragment->setVar('toc', $Toc, false);
