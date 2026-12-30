@@ -164,6 +164,7 @@ class Worker
                     return false;
                 }
                 $this->searchIt->removeOrphanedIndexEntries();
+                $this->removeUnseenKeywords((int) $job['id']);
                 // shown in the backend, the queue is empty once a rebuild is done
                 rex_config::set('search_it', 'rebuild_finished', time());
                 break;
@@ -173,6 +174,25 @@ class Worker
         }
 
         return true;
+    }
+
+    /**
+     * Removes the keywords whose content is gone, at the end of a complete rebuild.
+     */
+    private function removeUnseenKeywords(int $cleanupId): void
+    {
+        // an entry that was given up has not stored its keywords again, they would be lost although it is still indexed
+        if (Queue::countFailed() > 0) {
+            return;
+        }
+
+        // the rebuild started when its cleanup entry was created, a second start does not change that
+        $row = rex_sql::factory()->getArray('SELECT `createdate` FROM `' . Queue::getTable() . '` WHERE `id` = ?', [$cleanupId]);
+        if (!isset($row[0]['createdate'])) {
+            return;
+        }
+
+        $this->searchIt->removeUnseenKeywords((string) $row[0]['createdate']);
     }
 
     private function processArticle(int $id, int|false $clang, bool $remove): void

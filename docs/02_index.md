@@ -114,6 +114,12 @@ Der Neuaufbau läuft ebenfalls über die Warteschlange. Der Index wird dabei
 entfernt, deren Ziel es nicht mehr gibt. Die Suche funktioniert währenddessen
 durchgehend, Änderungen aus der Redaktion kommen vor dem Neuaufbau an die Reihe.
 
+Am Ende eines Komplett-Neuaufbaus wird auch der Keyword-Index der
+Ähnlichkeitssuche bereinigt: Wörter, die in keinem Inhalt mehr vorkommen, werden
+entfernt. Das betrifft auch Suchwörter von Besuchern, die nirgends vorkommen.
+Solange es aufgegebene Einträge in der Warteschlange gibt, bleibt der
+Keyword-Index unverändert.
+
 - Backend: `Search it` > `Warteschlange` > `Komplett-Neuaufbau starten` reiht
   ein, `Jetzt abarbeiten` arbeitet im Browser ab.
 - Console: `search_it:reindex` reiht ein und arbeitet bis zum Ende ab,

@@ -21,6 +21,7 @@
 - `SearchIt::removeOrphanedIndexEntries()`, `unindexColumnRow()`, `unindexFile()`, `unindexMediaFile()`, `getLastIndexError()`.
 - Eigene Einträge: `FriendsOfRedaxo\SearchIt\Index\Queue::add()`.
 - Cronjob „Search it: Reindexieren“: neues Feld „Zeitbudget in Sekunden“ (Standard 0 = ohne Grenze). Mit einer Grenze bleibt der Rest in der Warteschlange.
+- Der Keyword-Index der Ähnlichkeitssuche wird am Ende eines Komplett-Neuaufbaus bereinigt: Wörter, die in keinem Inhalt mehr vorkommen, werden entfernt. Bisher blieb jedes je indexierte Wort stehen, bis der Keyword-Index von Hand geleert wurde. Die Tabelle `…search_it_keywords` bekommt dafür die Spalte `lastseen`.
 
 **Fixes**
 - `indexArticle()`, `indexURL()`, `indexColumn()` und `indexFile()` ersetzen den alten Eintrag in einer Transaktion, statt ihn vorab zu löschen. Schlägt der Abruf fehl, bleibt der alte Eintrag stehen.

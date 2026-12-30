@@ -2538,6 +2538,17 @@ class SearchIt
     }
 
     /**
+     * Deletes the keywords that no content has stored again since a complete rebuild started.
+     *
+     * @param string $rebuildStart date and time of the database (Y-m-d H:i:s)
+     * @return int number of deleted keywords
+     */
+    public function removeUnseenKeywords(string $rebuildStart): int
+    {
+        return $this->keywordStore->removeUnseenKeywords($rebuildStart);
+    }
+
+    /**
      * Checks if the keyword index columns match the current similarwords settings.
      * Returns true if keywords should be rebuilt (e.g. colognephone column empty but mode requires it).
      */

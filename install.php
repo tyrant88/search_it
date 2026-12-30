@@ -47,6 +47,7 @@ rex_sql_table::get(rex::getTable(rex::getTempPrefix() . 'search_it_keywords'))
     ->ensureColumn(new rex_sql_column('colognephone', 'varchar(255)'))
     ->ensureColumn(new rex_sql_column('clang', 'int(11)', false, '-1'))
     ->ensureColumn(new rex_sql_column('count', 'int(11)', false, '1'))
+    ->ensureColumn(new rex_sql_column('lastseen', 'datetime', true))
     ->removeColumn('id')
     ->setPrimaryKey(['keyword', 'clang'])
     ->ensure();

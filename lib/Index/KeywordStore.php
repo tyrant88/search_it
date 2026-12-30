@@ -10,6 +10,12 @@ use rex_sql_exception;
 
 class KeywordStore
 {
+    /**
+     * "lastseen" of a keyword is only renewed when it is older than this many hours: a rebuild would
+     * otherwise write every keyword of every entry again. removeUnseenKeywords() allows for the same span.
+     */
+    private const LASTSEEN_HOURS = 1;
+
     private int $similarwordsMode;
     private array $blacklist;
     private array $stopwords;
@@ -59,7 +65,7 @@ class KeywordStore
                 $colognephone = ($this->similarwordsMode & SearchIt::SIMILARWORDS_COLOGNEPHONE) ? ColognePhonetic::encode($keyword['search']) : '';
 
                 $row = sprintf(
-                    "(%s, %s, %s, %s, %s)",
+                    "(%s, %s, %s, %s, %s, NOW())",
                     $simWordsSQL->escape($keyword['search']),
                     $simWordsSQL->escape($soundex !== '0000' ? $soundex : ''),
                     $simWordsSQL->escape($metaphone),
@@ -80,13 +86,15 @@ class KeywordStore
             foreach ($simWordsTeile as $simWordsTeil) {
                 $query = sprintf(
                     "INSERT INTO `%s`
-                    (keyword, soundex, metaphone, colognephone, clang)
+                    (keyword, soundex, metaphone, colognephone, clang, lastseen)
                     VALUES
                     %s
-                    ON DUPLICATE KEY UPDATE count = count + %d",
+                    ON DUPLICATE KEY UPDATE count = count + %d,
+                        lastseen = IF(lastseen IS NULL OR lastseen < NOW() - INTERVAL %d HOUR, NOW(), lastseen)",
                     self::getTempTablePrefix() . 'search_it_keywords',
                     implode(',', $simWordsTeil),
-                    $doCount ? 1 : 0
+                    $doCount ? 1 : 0,
+                    self::LASTSEEN_HOURS
                 );
 
                 for ($attempt = 1; $attempt <= 3; ++$attempt) {
@@ -103,6 +111,27 @@ class KeywordStore
                 }
             }
         }
+    }
+
+    /**
+     * Deletes the keywords that have not been stored again since a complete rebuild started: their
+     * content is gone. Words typed into the search that occur nowhere are removed as well.
+     *
+     * @param string $rebuildStart date and time of the database (Y-m-d H:i:s)
+     * @return int number of deleted keywords
+     */
+    public function removeUnseenKeywords(string $rebuildStart): int
+    {
+        $sql = rex_sql::factory();
+        $sql->setQuery(
+            sprintf(
+                'DELETE FROM `%s` WHERE lastseen IS NULL OR lastseen < :start - INTERVAL %d HOUR',
+                self::getTempTablePrefix() . 'search_it_keywords',
+                self::LASTSEEN_HOURS,
+            ),
+            ['start' => $rebuildStart],
+        );
+        return (int) $sql->getRows();
     }
 
     /**
