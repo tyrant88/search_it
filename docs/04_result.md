@@ -60,7 +60,7 @@ ist:
  clang           | Sprach-ID                                                                                                                    
  fileext         | Dateiendung (bei Dateisuchen)                                                                                                
  filename        | Dateiname (ggf. mit Pfad)                                                                                                    
- unchangedtext   | der unveränderte Originaltext                                                                                                
+ unchangedtext   | immer leer. Der unveränderte Originaltext wird seit Version 8.0 nicht mehr gespeichert, der Schlüssel bleibt für bestehende Module
  plaintext       | der von HTML- und PHP-Tags befreite Text                                                                                     
  teaser          | Teaser (Plaintext gekürzt auf die Anzahl der maximalen Teaserzeichen)                                                        
  highlightedtext | Text oder Array mit hervorgehobenen Suchbegriffen innerhalb von Textstellen                                                  

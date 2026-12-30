@@ -6,7 +6,6 @@ if (rex_post('config-submit', 'boolean')) {
 
     $posted_config = rex_post('search_config', [
         ['logicalmode', 'string'],
-        ['textmode', 'string'],
         ['similarwordsmode', 'string'],
         ['similarwords_permanent', 'bool'],
         ['searchmode', 'string'],
@@ -50,29 +49,6 @@ $content3[] = search_it_getSettingsFormSection(
                     'value' => 'or',
                     'selected' => $this->getConfig('logicalmode') == 'or',
                     'name' => $this->i18n('search_it_settings_logicalmode_or')
-                )
-            )
-        ),
-        array(
-            'type' => 'select',
-            'id' => 'search_it_textmode',
-            'name' => 'search_config[textmode]',
-            'label' => $this->i18n('search_it_settings_textmode'),
-            'options' => array(
-                array(
-                    'value' => 'plain',
-                    'selected' => $this->getConfig('textmode') == 'plain',
-                    'name' => $this->i18n('search_it_settings_textmode_plain')
-                ),
-                array(
-                    'value' => 'html',
-                    'selected' => $this->getConfig('textmode') == 'html',
-                    'name' => $this->i18n('search_it_settings_textmode_html')
-                ),
-                array(
-                    'value' => 'both',
-                    'selected' => $this->getConfig('textmode') == 'both',
-                    'name' => $this->i18n('search_it_settings_textmode_both')
                 )
             )
         ),

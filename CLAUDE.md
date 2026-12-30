@@ -110,9 +110,6 @@ $search->setOrder(['clang' => 'ASC']);
 // UND/ODER-Verknüpfung: 'and', 'or'
 $search->setLogicalMode('and');
 
-// Textmodus: 'plain' (Plaintext), 'unmodified' (HTML), 'both'
-$search->setTextMode('plain');
-
 // MySQL-Modus: 'like' oder 'match'
 $search->setSearchMode('like');
 

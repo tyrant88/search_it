@@ -11,15 +11,12 @@ rex_sql_table::get(rex::getTable(rex::getTempPrefix() . 'search_it_index'))
     ->ensureColumn(new rex_sql_column('filename', 'varchar(255)', true))
     ->ensureColumn(new rex_sql_column('fileext', 'varchar(255)', true))
     ->ensureColumn(new rex_sql_column('plaintext', 'longtext'))
-    ->ensureColumn(new rex_sql_column('unchangedtext', 'longtext'))
     ->ensureColumn(new rex_sql_column('teaser', 'longtext'))
     ->ensureColumn(new rex_sql_column('values', 'longtext'))
     ->ensureColumn(new rex_sql_column('lastindexed', 'VARCHAR(255)'))
     ->setPrimaryKey('id')
     ->ensureIndex(new rex_sql_index('fid', ['fid']))
     ->ensureIndex(new rex_sql_index('plaintext', ['plaintext'], rex_sql_index::FULLTEXT))
-    ->ensureIndex(new rex_sql_index('unchangedtext', ['unchangedtext'], rex_sql_index::FULLTEXT))
-    ->ensureIndex(new rex_sql_index('plaintext_2', ['plaintext', 'unchangedtext'], rex_sql_index::FULLTEXT))
     ->ensure();
 
 

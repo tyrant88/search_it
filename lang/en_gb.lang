@@ -20,10 +20,6 @@ search_it_settings_logicalmode_or = Disjunctive search (OR)
 
 search_it_settings_modi_header = Search modes
 
-search_it_settings_textmode = Text mode
-search_it_settings_textmode_plain = Search in text (plain)
-search_it_settings_textmode_html = Search in HTML source code (HTML)
-search_it_settings_textmode_both = Search in both (HTML and plain)
 
 search_it_settings_title_indexmode = Indexing
 search_it_settings_indexoffline = Index offline articles

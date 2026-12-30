@@ -99,7 +99,6 @@ class SearchIt
 
     /* config values */
     private string $logicalMode = ' AND ';
-    private string $textMode = 'plain';
     private bool $similarwords = false;
     private int $similarwordsMode = 0;
     private bool $similarwordsPermanent = false;
@@ -138,7 +137,6 @@ class SearchIt
             $this->setCaseInsensitive((bool) ($si->getConfig('ci') ?? true));
 
             $this->setLogicalMode((string) ($si->getConfig('logicalmode') ?? 'and'));
-            $this->setTextMode((string) ($si->getConfig('textmode') ?? 'plain'));
             $this->similarwordsMode = intval($si->getConfig('similarwordsmode'));
             $this->similarwords = (bool) $this->similarwordsMode;
             $this->similarwordsPermanent = (bool) $si->getConfig('similarwords_permanent');
@@ -232,7 +230,7 @@ class SearchIt
 
         try {
             if (null !== $data) {
-                // an unchanged entry stays: rewriting it would only cost time in the FULLTEXT indexes
+                // an unchanged entry stays: rewriting it would only cost time in the FULLTEXT index
                 $select = rex_sql::factory();
                 $select->setTable($this->getIndexTable());
                 $select->setWhere($where);
@@ -656,7 +654,6 @@ class SearchIt
                 $articleData['clang'] = $article->getClang();
                 $articleData['fid'] = intval($_id);
                 $articleData['catid'] = $article->getCategoryId();
-                $articleData['unchangedtext'] = $articleText;
                 $plaintext = $this->getPlaintext($articleText);
                 $articleData['plaintext'] = $plaintext;
                 $articleData['lastindexed'] = date(DATE_W3C, time());
@@ -858,7 +855,6 @@ class SearchIt
             $articleData['clang'] = $clang_id;
             $articleData['fid'] = $url_hash;
             $articleData['catid'] = $article->getCategoryId();
-            $articleData['unchangedtext'] = $articleText;
             $plaintext = $this->getPlaintext($articleText);
             $articleData['plaintext'] = $plaintext;
             $articleData['lastindexed'] = date(DATE_W3C, time());
@@ -1265,7 +1261,6 @@ class SearchIt
                         }
                         $indexData['values'] = json_encode($additionalValues);
 
-                        $indexData['unchangedtext'] = (string)$row[$_column];
                         $plaintext = $this->getPlaintext($row[$_column]);
                         $indexData['plaintext'] = $plaintext;
                         $indexData['lastindexed'] = date(DATE_W3C, time());
@@ -1299,7 +1294,7 @@ class SearchIt
                         if (null !== $idRange) {
                             $oldKey = $indexData['fid'] . '|' . ($indexData['clang'] ?? '');
                             if (isset($oldEntries[$oldKey]) && 1 === count($oldEntries[$oldKey]) && $this->isSameIndexEntry($oldEntries[$oldKey][0], $indexData)) {
-                                // an unchanged entry stays: rewriting it would only cost time in the FULLTEXT indexes
+                                // an unchanged entry stays: rewriting it would only cost time in the FULLTEXT index
                                 $unchangedIds[] = (int) $oldEntries[$oldKey][0]['id'];
                                 unset($oldEntries[$oldKey]);
                                 ++$count;
@@ -1525,7 +1520,6 @@ class SearchIt
         if ($_catid !== false) {
             $fileData['catid'] = intval($_catid);
         }
-        $fileData['unchangedtext'] = $text;
         $fileData['plaintext'] = $plaintext;
         $fileData['lastindexed'] = date(DATE_W3C, time());
 
@@ -2111,44 +2105,22 @@ class SearchIt
     }
 
     /**
-     * Sets the mode concerning which text is to be searched through.
+     * Did choose between the prepared text, the raw text and both. Since version 8.0 the index holds
+     * the prepared text only, so there is nothing to choose any more.
      *
-     * You can choose between the original text, the plain text or both texts.
+     * @deprecated since 8.0, the call can be removed
      *
-     * @param string $_textMode
-     *
-     * @return bool
+     * @return bool false and a warning in the log for any mode other than the prepared text
      */
     public function setTextMode(string $_textMode = ''): bool
     {
-        switch (strtolower($_textMode ?? '')) {
-            case 'html':
-            case 'xhtml':
-            case 'unmodified':
-            case 'original':
-                $this->textMode = 'unmodified';
-                break;
-
-            case 'text':
-            case 'plain':
-            case 'stripped':
-            case 'bare':
-            case 'simple':
-                $this->textMode = 'plain';
-                break;
-
-            case 'both':
-            case 'all':
-                $this->textMode = 'both';
-                break;
-
-            default:
-                return false;
+        if (in_array(strtolower($_textMode), ['text', 'plain', 'stripped', 'bare', 'simple'], true)) {
+            return true;
         }
 
-        $this->hashMe .= $this->textMode;
+        rex_logger::factory()->warning('search_it: setTextMode(\'' . $_textMode . '\') has no effect since version 8.0, the search always uses the prepared text. Remove the call. Attributes like alt or title can be included in "Textaufbereitung".');
 
-        return true;
+        return false;
     }
 
     /**
@@ -2694,20 +2666,7 @@ class SearchIt
         //echo '<br><pre>'; print_r($return['simwords']); echo '</pre>';
 
 
-        $searchColumns = [];
-        switch ($this->textMode) {
-            case 'unmodified':
-                $searchColumns[] = 'unchangedtext';
-                break;
-
-            case 'both':
-                $searchColumns[] = 'plaintext';
-                $searchColumns[] = 'unchangedtext';
-                break;
-
-            default:
-                $searchColumns[] = 'plaintext';
-        }
+        $searchColumns = ['plaintext'];
 
 
         $sql = rex_sql::factory();
@@ -2849,7 +2808,6 @@ class SearchIt
         $selectFields[] = '`fcolumn`';
         $selectFields[] = '`texttype`';
         $selectFields[] = '`clang`';
-        $selectFields[] = '`unchangedtext`';
         $selectFields[] = '`plaintext`';
         $selectFields[] = '`teaser`';
         $selectFields[] = '`values`';
@@ -2927,7 +2885,8 @@ class SearchIt
             $return['hits'][$i]['column'] = $hit['fcolumn'];
             $return['hits'][$i]['type'] = $hit['texttype'];
             $return['hits'][$i]['clang'] = $hit['clang'];
-            $return['hits'][$i]['unchangedtext'] = $hit['unchangedtext'];
+            // the index holds no raw text since version 8.0, the key stays for existing modules
+            $return['hits'][$i]['unchangedtext'] = '';
             $return['hits'][$i]['plaintext'] = $hit['plaintext'];
             $return['hits'][$i]['teaser'] = $this->getTeaserText($hit['plaintext']);
             $return['hits'][$i]['highlightedtext'] = $this->getHighlightedText($hit['plaintext']);

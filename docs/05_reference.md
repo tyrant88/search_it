@@ -63,7 +63,6 @@ Namespace: `FriendsOfRedaxo\SearchIt\Index`. Beispiele stehen unter
  Methode                                                        | Erläuterung
 ----------------------------------------------------------------|------------------------------------------------------------------------------------------
  `setLogicalMode(string $logicalMode): void`                    | Logische Verknüpfung: `'and'` oder `'or'`.
- `setTextMode(string $textMode): void`                          | Textmodus: `'plain'`, `'unmodified'` oder `'both'`.
  `setSearchMode(string $searchMode): void`                      | MySQL-Modus: `'like'` oder `'match'`.
  `addWhitelist(array $whitelist): void`                         | Gewichtet bestimmte Wörter höher.
 

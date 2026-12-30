@@ -138,20 +138,6 @@ Wenn mehr als ein Begriff in das Suchfeld eingegeben wird, ...
  `Konjunktive Suche (AND)` | ... müssen beide Begriffe im Treffer vorkommen. 
  `Disjunktive Suche (OR)`  | ... genügt einer von beiden Begriffen.          
 
-##### Textmodus
-
-Der Textmodus besagt, welche Inhalte für die Suche auf einer Seite verarbeitet
-werden.
-
- Option                                 | Erläuterung                                
-----------------------------------------|--------------------------------------------
- Durchsuche Text ohne HTML-Tags (Plain) | durchsuche ausschließlich Text (empfohlen) 
- Durchsuche Text mit HTML-Tags (HTML)   | durchsucht auch HTML-Code und Attribute    
- Durchsuche beides (HTML und Plain)     |
-
-> Tipp: In der Tabelle `rex_tmp_search_it_index` werden die indexierten
-> Varianten `plaintext` und `unchangedtext` abgelegt.
-
 ##### Ähnlichkeitssuche
 
 Bei der Ähnlichkeitssuche werden ähnliche Begriffe dem gesuchten Begriff

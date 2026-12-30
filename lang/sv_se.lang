@@ -18,10 +18,6 @@ search_it_settings_logicalmode_or = Disjunctive search (OR)
 
 search_it_settings_modi_header = Söklägen
 
-search_it_settings_textmode = Textmodus
-search_it_settings_textmode_plain = Sök igenom text (plain)
-search_it_settings_textmode_html = Sök igenom HTML-källkod
-search_it_settings_textmode_both = Sök igenom både och (HTML och plain)
 
 search_it_settings_title_indexmode = Indexering
 search_it_settings_indexoffline = Indexera offline artiklar

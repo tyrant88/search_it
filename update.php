@@ -30,6 +30,18 @@ if (rex_sql_table::get(rex::getTable('search_it_keywords'))->exists() && !rex_sq
 $indexTable = rex::getTable(rex::getTempPrefix() . 'search_it_index');
 rex_sql::factory()->setQuery('DROP TABLE IF EXISTS `' . $indexTable . '_shadow`, `' . $indexTable . '_old`');
 
+// the raw text is not stored any more: the search only ever needs the prepared text, and the two
+// FULLTEXT indexes on the raw text made every write to the index about three times as slow
+$index = rex_sql_table::get($indexTable);
+if ($index->exists()) {
+    $index
+        ->removeIndex('unchangedtext')
+        ->removeIndex('plaintext_2')
+        ->removeColumn('unchangedtext')
+        ->alter();
+}
+$addon->removeConfig('textmode');
+
 $addon->includeFile(__DIR__ . '/install.php');
 
 // cached results of the search before 8.0: with similarity search and logical mode AND they could be empty by mistake

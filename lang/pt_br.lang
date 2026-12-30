@@ -18,10 +18,6 @@ search_it_settings_logicalmode_or = Busca disjuntiva (OU)
 
 search_it_settings_modi_header = Modos de pesquisa
 
-search_it_settings_textmode = Modo textual
-search_it_settings_textmode_plain = Buscar no texto (plain)
-search_it_settings_textmode_html = Buscar código fonte - HTML
-search_it_settings_textmode_both = Buscar em ambos (HTML e plain)
 
 search_it_settings_title_indexmode = Indexação
 search_it_settings_indexoffline = Indexar artigos offline
