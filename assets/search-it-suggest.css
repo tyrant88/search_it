@@ -1,0 +1,46 @@
+/* Suggestions of <search-it-suggest>. Colours and sizes can be set through the custom properties. */
+search-it-suggest {
+    display: block;
+    position: relative;
+}
+
+.search-it-suggest__list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    margin: 0;
+    padding: 0;
+    max-height: 20em;
+    overflow-y: auto;
+    list-style: none;
+    text-align: left;
+    color: var(--search-it-suggest-color, #333);
+    background: var(--search-it-suggest-background, #fff);
+    border: 1px solid var(--search-it-suggest-border, #999);
+}
+
+.search-it-suggest__list[hidden] {
+    display: none;
+}
+
+.search-it-suggest__option {
+    padding: 0.4em 0.75em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.search-it-suggest__option:hover,
+.search-it-suggest__option[aria-selected="true"] {
+    color: var(--search-it-suggest-active-color, #fff);
+    background: var(--search-it-suggest-active-background, #008979);
+}
+
+.search-it-suggest__option mark {
+    color: inherit;
+    background: none;
+    font-weight: bold;
+}

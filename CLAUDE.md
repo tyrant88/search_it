@@ -283,11 +283,9 @@ if ($result['count'] === 0 && !empty($result['simwordsnewsearch'])) {
 
 ## Autocomplete / Suggest
 
-Eingebaut als API-Endpoint. Im Frontend aktivieren:
-
-1. Addon-Einstellungen → Suggest → aktivieren
-2. Suchformular braucht `class="search_it-form"` und Input mit `name="search"`
-3. Generierten JS-Code vor `</body>` einfügen (wird in den Einstellungen angezeigt)
+HTML-Element `<search-it-suggest>` um das Eingabefeld, eingestellt über Attribute (`mode`, `max`,
+`min-chars`, `clang`, `autosubmit`). Im Template `search-it-suggest.js` und `search-it-suggest.css`
+aus den Assets laden. Details: `docs/30_autocomplete.md`. `suggest.js` ist deprecated.
 
 ## Namespace-Struktur (ab v7)
 

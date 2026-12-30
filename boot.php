@@ -160,7 +160,8 @@ if (rex::isBackend() && rex::getUser()) {
 }
 
 // former plugins
-// autocomplete
+// autocomplete, former way with suggest.js: deprecated, the settings page for it is gone. The element
+// <search-it-suggest> needs none of this.
 if ($this->getConfig('autoComplete') == 1) {
     if (rex::isBackend()) {
 

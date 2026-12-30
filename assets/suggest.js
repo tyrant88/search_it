@@ -1,3 +1,4 @@
+/* Deprecated since Search it 8.0, removed with 9.0: use search-it-suggest.js with the element <search-it-suggest>. */
 document.addEventListener('DOMContentLoaded', function () {
     function suggest(input, options) {
         var cache = [],
