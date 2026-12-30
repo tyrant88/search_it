@@ -8,7 +8,6 @@ search_it_infotext = Search AddOn
 search_it_reindex = Search it: reindex
 
 search_it_settings_mode = Index e Busca
-search_it_settings_result = Resultado da busca
 search_it_settings_addsources = Adicionar fontes dos dados
 search_it_settings_blacklist = Blacklist
 
@@ -20,6 +19,9 @@ search_it_settings_modi_header = Modos de pesquisa
 
 
 search_it_settings_title_indexmode = Indexação
+search_it_settings_index_what_title = What else?
+search_it_settings_index_when_title = Also when?
+search_it_settings_index_log_title = Report?
 search_it_settings_indexoffline = Indexar artigos offline
 search_it_settings_automaticindex_label = Indexar e de-indexar artigos automaticamente (ADD, EDIT, DELETE)
 search_it_settings_reindex_cols_onforms_label = Re-indexar todas as colunas se as tabelas foram modificadas com Yform ou form
@@ -31,7 +33,7 @@ search_it_settings_http_auth_desc = Wenn ein Zugriffsschutz die Website schützt
 search_it_settings_htaccess_user = Username
 search_it_settings_htaccess_pass = Passwort
 
-search_it_settings_searchmode = Modo de busca MySQL
+search_it_settings_searchmode = Search and result
 search_it_settings_searchmode_like = Like (também encontra palavras parciais, mas mais lento)
 search_it_settings_searchmode_match = MATCH AGAINST (Localiza apenas palavras inteiras, mais rápido)
 

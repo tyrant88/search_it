@@ -45,7 +45,7 @@ Alle Attribute sind optional.
 
  Wert              | Vorgeschlagen werden
 -------------------|-----------------------------------------------------------------------------------
- `keywords`        | Wörter aus dem Keyword-Index, die mit dem Getippten beginnen. Ist unter „Einstellungen → Index und Suchmodus“ eine Ähnlichkeitssuche gewählt, auch ähnlich klingende Wörter. Ergänzt wird das Wort, das gerade getippt wird, die Wörter davor bleiben stehen.
+ `keywords`        | Wörter aus dem Keyword-Index, die mit dem Getippten beginnen. Ist unter „Einstellungen → Suche und Ergebnis“ eine Ähnlichkeitssuche gewählt, auch ähnlich klingende Wörter. Ergänzt wird das Wort, das gerade getippt wird, die Wörter davor bleiben stehen.
  `articlename`     | Namen der Artikel, die die Suche findet.
  `highlightedtext` | Textstellen der Treffer, so wie die Suche sie hervorhebt.
 

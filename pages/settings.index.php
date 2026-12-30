@@ -77,12 +77,21 @@ $content3[] = search_it_getSettingsFormSection(
     $this->i18n('search_it_settings_title_indexmode'),
     [
         [
+            'type' => 'directoutput',
+            'output' => '<h3>' . $this->i18n('search_it_settings_index_what_title') . '</h3>',
+        ],
+        [
             'type' => 'checkbox',
             'id' => 'search_it_indexoffline',
             'name' => 'search_config[indexoffline]',
             'label' => $this->i18n('search_it_settings_indexoffline'),
             'value' => '1',
             'checked' => $this->getConfig('indexoffline')
+        ],
+        $url_checkbox,
+        [
+            'type' => 'directoutput',
+            'output' => '<h3>' . $this->i18n('search_it_settings_index_when_title') . '</h3>',
         ],
         [
             'type' => 'checkbox',
@@ -100,8 +109,6 @@ $content3[] = search_it_getSettingsFormSection(
             'value' => '1',
             'checked' => $this->getConfig('reindex_cols_onforms')
         ],
-        $url_checkbox
-        ,
         [
             'type' => 'directoutput',
             'output' => '<h3>' . $this->i18n('search_it_settings_queue_title') . '</h3><p>' . $this->i18n('search_it_settings_queue_text') . '</p>',
@@ -120,6 +127,10 @@ $content3[] = search_it_getSettingsFormSection(
             'label' => $this->i18n('search_it_settings_index_sync_label'),
             'value' => '1',
             'checked' => $this->getConfig('index_sync')
+        ],
+        [
+            'type' => 'directoutput',
+            'output' => '<h3>' . $this->i18n('search_it_settings_index_log_title') . '</h3>',
         ],
         [
             'type' => 'checkbox',

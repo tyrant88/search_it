@@ -8,7 +8,6 @@ search_it_infotext = Sök-AddOn
 search_it_reindex = Search it: reindex
 
 search_it_settings_mode = Index and sökläge
-search_it_settings_result = Sökresultat
 search_it_settings_addsources = Ytterligare datakällor
 search_it_settings_blacklist = Blacklist
 
@@ -20,6 +19,9 @@ search_it_settings_modi_header = Söklägen
 
 
 search_it_settings_title_indexmode = Indexering
+search_it_settings_index_what_title = What else?
+search_it_settings_index_when_title = Also when?
+search_it_settings_index_log_title = Report?
 search_it_settings_indexoffline = Indexera offline artiklar
 search_it_settings_automaticindex_label = Indexera och deindexera artikel (ADD, EDIT, DELETE) automatisk
 search_it_settings_reindex_cols_onforms_label = Reindexera alla kolumner, om tabeller ändras via YForm eller form
@@ -31,7 +33,7 @@ search_it_settings_http_auth_desc = Om webbplatsen skyddas mot åtkomst kan en i
 search_it_settings_htaccess_user = Användarnamn
 search_it_settings_htaccess_pass = Lösenord
 
-search_it_settings_searchmode = MySQL-sökläge
+search_it_settings_searchmode = Search and result
 search_it_settings_searchmode_like = LIKE (hittar del av ord, är långsammare)
 search_it_settings_searchmode_match = MATCH AGAINST (hittar bara kompletta ord, men är snabbare)
 

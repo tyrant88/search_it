@@ -11,12 +11,11 @@ werden.
 
 - [Wartung](#wartung)
 - [Einstellungen](#einstellungen)
-    - [Index und Suchmodus](#einstellungen-suchmodus)
-    - [Suchergebnis](#einstellungen-suchergebnis)
+    - [Indexierung](#einstellungen-index)
     - [Zusätzliche Datenquellen](#einstellungen-quelle)
     - [Textaufbereitung](#plaintext)
-    - [Blacklist](#einstellungen-blacklist)
-- [Search Highlighter](#search_highlighter)
+    - [Suche und Ergebnis](#einstellungen-suchmodus)
+    - [Blacklist](#blacklist)
 
 <a name="wartung"></a>
 
@@ -49,35 +48,39 @@ und den Fortschritt eines Neuaufbaus.
 > der `SearchIt`-Klasse vorgenommen bzw. überschrieben werden, um mehrere Suchen
 > auf einer Seite umzusetzen.
 
-<a name="einstellungen-suchmodus"></a>
+<a name="einstellungen-index"></a>
 
-### Index und Suchmodus
+### Indexierung
 
-Dies sind die Standard-Einstellungen für den Aufbau eines Suchindex und die
-Durchführung der Suche.
-
-> Tipp: In den erweiterten Beispielen wird erklärt, wie das Suchobjekt mit
-> eigenen Parametern überschrieben werden kann. So lassen sich mehrere Suchen in
-> einer Website umsetzen, bspw. eine Produktsuche oder eine Mitarbeiter-Suche.
-
-#### Indexierung
+Dies sind die Einstellungen für den Aufbau des Suchindex. In der linken Spalte
+steht, was zusätzlich indexiert wird („Was noch?“), bei welchen Änderungen im
+Backend automatisch indexiert wird („Auch wenn?“), wie die Warteschlange
+arbeitet und was ins System-Log geschrieben wird („Melden?“). Die rechte Spalte
+enthält die Verbindungsoptionen, die HTTP-Authentifizierung und die Index-URL.
 
 Bei der Indexierung durchsucht Search it alle in den Einstellungen angegebenen
 Orte (Artikel, URLs aus dem URL-Addon, Datenbank, Medienpool) und erstellt einen
 Suchindex.
 
-##### Automatische Indexierung
+##### Was noch?
 
-Drei Häkchen legen fest, welche Änderungen im Backend den Index von selbst
-aktualisieren. Ohne Häkchen ändert sich der Index nur durch einen Neuaufbau
-(manuell oder per Cronjob), siehe [Indexierung](02_index.md).
+Was außer den Online-Artikeln in den Index kommt.
+
+ Option                            | Erläuterung
+-----------------------------------|---------------------------------------------------------------
+ Offline-Artikel indexieren        | Nimmt auch Artikel in den Index auf, die offline sind.
+ URLs aus dem URL Addon indexieren | Nimmt die URLs des URL-Addons in den Index auf und hält sie bei Änderungen aktuell.
+
+##### Auch wenn?
+
+Welche Änderungen im Backend den Index von selbst aktualisieren. Ohne diese
+Häkchen ändert sich der Index nur durch einen Neuaufbau (manuell oder per
+Cronjob), siehe [Indexierung](02_index.md).
 
  Option                                                                        | Erläuterung
 -------------------------------------------------------------------------------|---------------------------------------------------------------
- URLs aus dem URL Addon indexieren                                             | Nimmt die URLs des URL-Addons in den Index auf und hält sie bei Änderungen aktuell.
  Artikel (ADD, EDIT, DELETE) automatisch (de)indexieren                        | Änderungen an Artikeln, Kategorien, Slices und Medien.
  Reindexieren aller Spalten, wenn Tabellen mit YForm oder form bearbeitet werden | Gespeicherte und gelöschte Datensätze der unter „Zusätzliche Datenquellen“ ausgewählten Tabellen.
- Offline-Artikel indexieren                                                    | Nimmt auch Artikel in den Index auf, die offline sind.
 
 ##### Warteschlange
 
@@ -107,7 +110,7 @@ Platzhalter gibt es nicht.
 
 Das Feld ist standardmäßig leer, der Proxy wird dann wie bisher immer verwendet.
 
-##### Logging
+##### Melden?
 
 Search it kann Warnungen und Fehler während der Indexierung im REDAXO System-Log protokollieren. Über zwei getrennte Checkboxen lässt sich das Logging für Artikel und URL-Addon-URLs einzeln aktivieren oder deaktivieren.
 
@@ -126,97 +129,6 @@ dann die Indexierung durchgeführt wird. Das kann z.B. in einer Docker-Umgebung
 oder beim Einsatz hinter einem Proxy nötig sein.
 Wird diese Einstellung verwendet, kommt ein eventuell vorhandenes yrewrite nicht
 mehr zum Tragen.
-
-#### Suchmodi
-
-##### Logischer Suchmodus
-
-Wenn mehr als ein Begriff in das Suchfeld eingegeben wird, ...
-
- Option                    | Erläuterung                                     
----------------------------|-------------------------------------------------
- `Konjunktive Suche (AND)` | ... müssen beide Begriffe im Treffer vorkommen. 
- `Disjunktive Suche (OR)`  | ... genügt einer von beiden Begriffen.          
-
-##### Ähnlichkeitssuche
-
-Bei der Ähnlichkeitssuche werden ähnliche Begriffe dem gesuchten Begriff
-zugeordnet. Gleichklingende bekommen dabei einen gleichen Code. Beispiele
-hierfür sind:
-
-- Tippfehler: `Standard` vs. `Standart`
-- Verwechslungen: `Maier` vs. `Meyer`
-
- Option                                                                       | Erläuterung                                                                                                                                              
-------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------
- Deaktivieren                                                                 | Es werden nur exakte Treffer angezeigt.                                                                                                                  
- Soundex                                                                      | Gleichklingende Wörter führen zu einem Treffer. Verwendet den [Soundex-Algorithmus](https://de.wikipedia.org/wiki/Soundex).                              
- Metaphone                                                                    | Gleichklingende Wörter führen zu einem Treffer. [Metaphone](https://de.wikipedia.org/wiki/Metaphone) eignet sich für englische Begriffe.                 
- Kölner Phonetik                                                              | Gleichklingende Wörter führen zu einem Treffer. [Kölner Phonetik](https://de.wikipedia.org/wiki/K%C3%B6lner_Phonetik) eignet sich für deutsche Begriffe. 
- Alle                                                                         | Überprüft Soundex, Metaphone und Kölner Phonetik nach Treffern.                                                                                          
- Die Ähnlichkeitssuche auch dann durchführen, wenn Ergebnisse vorhanden sind? | Ausschalten, um die Ähnlichkeitssuche nur dann zu aktivieren, wenn kein Suchergebnis gefunden wurde.                                                     
-
-##### MySQL-Suchmodus
-
- Option        | Erläuterung                                                              
----------------|--------------------------------------------------------------------------
- LIKE          | findet auch Teilwörter, z.B. `Boot` in `Hausboot`, ist jedoch langsamer. 
- MATCH AGAINST | findet nur ganze Wörter, ist dafür schneller.                            
-
-> Tipp: Obwohl die genauere Suche mit MATCH AGAINST weniger Suchergebnisse
-> präsentiert, wird der Einsatz dieser Methode empfohlen, da die Suche dadurch
-> beschleunigt wird. Das Manko der genaueren Suche - wenn man es denn so
-> empfindet - kann über die Ähnlichkeitssuche ausgeglichen werden.
-
-<a name="einstellungen-suchergebnis"></a>
-
-### Suchergebnis
-
-Bei der Ausgabe der Suchergebnisse können Standard-Einstellungen gesetzt werden:
-
-#### Erscheinungsbild des Highlight-Texts
-
-Der Highlight-Text zeigt den gefundenen Suchbegriff als Teaser im Kontext. Der
-gefundene Suchbegriff kann im Highlight-Text ausgezeichnet werden, um ihn
-optisch zu formatieren, z.B. bei der Suche nach dem Begriff `Geld`:
-
-```html
-<p>... wie viel <strong class="search_it-keyword">Geld</strong> lässt sich damit verdienen? Erfahren ....</p>
-```
-
- Option                                                      | Erläuterung                                                                                                          
--------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------
- Start-Tag                                                   | Tag vor dem gefundenen Suchbegriff, z.B. `<strong class="search_it-keyword">`                                        
- End-Tag                                                     | Tag nach dem gefunden Suchbegriff, z.B. `</strong>`                                                                  
- Maximale Trefferanzahl                                      | Wenn der gefundene Suchbegriff mehr als 1x im Highlight-Text erscheint: Gibt an, wie oft der Treffer angezeigt wird. 
- Maximale Zeichenanzahl für Teaser                           | Anzahl der Zeichen, mit denen das Suchergebnis angeteasert wird.                                                     
- Maximale Zeichenanzahl um hervorgehobene Suchbegriffe herum | Anazhl der Zeichen, mit denen der gefundene Suchbegriff umgeben wird.                                                
-
-#### Hervorhebung
-
-Markiert den Suchbegriff innerhalb der Suchergebnis-Liste.
-
-Langer Rede kurzer Sinn: Die Hervorhebung wird bei der Auswahl in einer Vorschau
-dargestellt und könnte dort nicht besser erklärt werden als hier ;)
-
- Option                                                                         | Erläuterung         
---------------------------------------------------------------------------------|---------------------
- Ab Anfang des Satzes, in dem mindestens einer der Suchbegriffe auftaucht       | *Siehe Einstellung* 
- Ab Anfang des Absatzes, in dem mindestens einer der Suchbegriffe auftaucht     | *Siehe Einstellung* 
- Alle gefundenen Suchbegriffe werden mit den sie umgebenden Wörtern dargestellt | *Siehe Einstellung* 
- Für jeden gefundenen Suchbegriff wird genau eine Textstelle wiedergegeben      | *Siehe Einstellung* 
- Als Teaser, in dem eventuell vorkommende Suchebgriffe hervorgehoben sind       | *Siehe Einstellung* 
- Als Array mit allen Suchbegriffen und Textstellen                              | *Siehe Einstellung* 
- Beispieltext mit Sucheingabe                                                   | *Siehe Einstellung* 
-
-#### Search Highlighter
-
-Markiert den Suchbegriff auf der tatsächlichen Seite zum Suchbegriff mit
-einem `<span class="">`, wenn auf den Link des Suchergebnis geklickt wurde.
-
- Option     | Erläuterung                                                             
-------------|-------------------------------------------------------------------------
- CSS-Klasse | CSS-Klasse, die das `<span>`-Element tragen soll, bspw. `search_it-hit` 
 
 <a name="einstellungen-quelle"></a>
 
@@ -266,6 +178,109 @@ sind. Ausführlich: [Textaufbereitung](40_plaintext.md).
 
 > Hinweis: Um geänderte Einstellungen zu übernehmen, muss der Index neu
 > aufgebaut werden.
+
+<a name="einstellungen-suchmodus"></a>
+
+### Suche und Ergebnis
+
+Dies sind die Standard-Einstellungen für die Durchführung der Suche (linke
+Spalte) und die Ausgabe der Suchergebnisse (rechte Spalte).
+
+> Tipp: In den erweiterten Beispielen wird erklärt, wie das Suchobjekt mit
+> eigenen Parametern überschrieben werden kann. So lassen sich mehrere Suchen in
+> einer Website umsetzen, bspw. eine Produktsuche oder eine Mitarbeiter-Suche.
+
+#### Suchmodi
+
+##### Logischer Suchmodus
+
+Wenn mehr als ein Begriff in das Suchfeld eingegeben wird, ...
+
+ Option                    | Erläuterung                                     
+---------------------------|-------------------------------------------------
+ `Konjunktive Suche (AND)` | ... müssen beide Begriffe im Treffer vorkommen. 
+ `Disjunktive Suche (OR)`  | ... genügt einer von beiden Begriffen.          
+
+##### Ähnlichkeitssuche
+
+Bei der Ähnlichkeitssuche werden ähnliche Begriffe dem gesuchten Begriff
+zugeordnet. Gleichklingende bekommen dabei einen gleichen Code. Beispiele
+hierfür sind:
+
+- Tippfehler: `Standard` vs. `Standart`
+- Verwechslungen: `Maier` vs. `Meyer`
+
+ Option                                                                       | Erläuterung                                                                                                                                              
+------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Deaktivieren                                                                 | Es werden nur exakte Treffer angezeigt.                                                                                                                  
+ Soundex                                                                      | Gleichklingende Wörter führen zu einem Treffer. Verwendet den [Soundex-Algorithmus](https://de.wikipedia.org/wiki/Soundex).                              
+ Metaphone                                                                    | Gleichklingende Wörter führen zu einem Treffer. [Metaphone](https://de.wikipedia.org/wiki/Metaphone) eignet sich für englische Begriffe.                 
+ Kölner Phonetik                                                              | Gleichklingende Wörter führen zu einem Treffer. [Kölner Phonetik](https://de.wikipedia.org/wiki/K%C3%B6lner_Phonetik) eignet sich für deutsche Begriffe. 
+ Alle                                                                         | Überprüft Soundex, Metaphone und Kölner Phonetik nach Treffern.                                                                                          
+ Die Ähnlichkeitssuche auch dann durchführen, wenn Ergebnisse vorhanden sind? | Ausschalten, um die Ähnlichkeitssuche nur dann zu aktivieren, wenn kein Suchergebnis gefunden wurde.                                                     
+
+##### MySQL-Suchmodus
+
+ Option        | Erläuterung                                                              
+---------------|--------------------------------------------------------------------------
+ LIKE          | findet auch Teilwörter, z.B. `Boot` in `Hausboot`, ist jedoch langsamer. 
+ MATCH AGAINST | findet nur ganze Wörter, ist dafür schneller.                            
+
+> Tipp: Obwohl die genauere Suche mit MATCH AGAINST weniger Suchergebnisse
+> präsentiert, wird der Einsatz dieser Methode empfohlen, da die Suche dadurch
+> beschleunigt wird. Das Manko der genaueren Suche - wenn man es denn so
+> empfindet - kann über die Ähnlichkeitssuche ausgeglichen werden.
+
+<a name="einstellungen-suchergebnis"></a>
+
+#### Suchergebnis
+
+Die rechte Spalte enthält die Standard-Einstellungen für die Ausgabe der
+Suchergebnisse:
+
+##### Erscheinungsbild des Highlight-Texts
+
+Der Highlight-Text zeigt den gefundenen Suchbegriff als Teaser im Kontext. Der
+gefundene Suchbegriff kann im Highlight-Text ausgezeichnet werden, um ihn
+optisch zu formatieren, z.B. bei der Suche nach dem Begriff `Geld`:
+
+```html
+<p>... wie viel <strong class="search_it-keyword">Geld</strong> lässt sich damit verdienen? Erfahren ....</p>
+```
+
+ Option                                                      | Erläuterung                                                                                                          
+-------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------
+ Start-Tag                                                   | Tag vor dem gefundenen Suchbegriff, z.B. `<strong class="search_it-keyword">`                                        
+ End-Tag                                                     | Tag nach dem gefunden Suchbegriff, z.B. `</strong>`                                                                  
+ Maximale Trefferanzahl                                      | Wenn der gefundene Suchbegriff mehr als 1x im Highlight-Text erscheint: Gibt an, wie oft der Treffer angezeigt wird. 
+ Maximale Zeichenanzahl für Teaser                           | Anzahl der Zeichen, mit denen das Suchergebnis angeteasert wird.                                                     
+ Maximale Zeichenanzahl um hervorgehobene Suchbegriffe herum | Anazhl der Zeichen, mit denen der gefundene Suchbegriff umgeben wird.                                                
+
+##### Hervorhebung
+
+Markiert den Suchbegriff innerhalb der Suchergebnis-Liste.
+
+Langer Rede kurzer Sinn: Die Hervorhebung wird bei der Auswahl in einer Vorschau
+dargestellt und könnte dort nicht besser erklärt werden als hier ;)
+
+ Option                                                                         | Erläuterung         
+--------------------------------------------------------------------------------|---------------------
+ Ab Anfang des Satzes, in dem mindestens einer der Suchbegriffe auftaucht       | *Siehe Einstellung* 
+ Ab Anfang des Absatzes, in dem mindestens einer der Suchbegriffe auftaucht     | *Siehe Einstellung* 
+ Alle gefundenen Suchbegriffe werden mit den sie umgebenden Wörtern dargestellt | *Siehe Einstellung* 
+ Für jeden gefundenen Suchbegriff wird genau eine Textstelle wiedergegeben      | *Siehe Einstellung* 
+ Als Teaser, in dem eventuell vorkommende Suchebgriffe hervorgehoben sind       | *Siehe Einstellung* 
+ Als Array mit allen Suchbegriffen und Textstellen                              | *Siehe Einstellung* 
+ Beispieltext mit Sucheingabe                                                   | *Siehe Einstellung* 
+
+##### Search Highlighter
+
+Markiert den Suchbegriff auf der tatsächlichen Seite zum Suchbegriff mit
+einem `<span class="">`, wenn auf den Link des Suchergebnis geklickt wurde.
+
+ Option     | Erläuterung                                                             
+------------|-------------------------------------------------------------------------
+ CSS-Klasse | CSS-Klasse, die das `<span>`-Element tragen soll, bspw. `search_it-hit` 
 
 <a name="blacklist"></a>
 

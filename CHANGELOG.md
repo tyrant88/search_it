@@ -31,6 +31,7 @@
 - Textaufbereitung: neuer Schritt „Attribute mit aufnehmen“, z. B. `img[alt], a[title]`. Der Wert des Attributs wird als Text mit indexiert, damit lassen sich Alt-Texte und Titel finden, ohne im HTML-Quellcode zu suchen.
 - Nach einer Änderung an den Verfahren der Ähnlichkeitssuche wird der Keyword-Index nicht mehr geleert: Jedes Keyword bekommt beim Speichern die Werte der aktuellen Verfahren, ein Komplett-Neuaufbau aktualisiert so alle. Die Ähnlichkeitssuche hat dabei keine Lücke mehr.
 - Autocomplete als HTML-Element: `<search-it-suggest mode="keywords" max="10" autosubmit>` um das Eingabefeld, dazu `search-it-suggest.js` und `search-it-suggest.css`. Attribute `mode`, `max`, `min-chars`, `clang`, `autosubmit`, `source`. Bedienbar mit der Tastatur, mit ARIA-Angaben, ohne Vorgaben für Klassen und Feldnamen. Im Modus `keywords` wird das gerade getippte Wort ergänzt, auch nach mehreren Wörtern. Die API `search_it_autocomplete` nimmt dafür `mode`, `max`, `clang` und `format=json` entgegen.
+- Einstellungen neu geordnet: Reiter in der Reihenfolge Indexierung, Zusätzl. Datenquellen, Textaufbereitung, Suche und Ergebnis, Blacklist. „Suche“ und „Suchergebnis“ sind zu einer Seite mit zwei Spalten zusammengelegt. Im Reiter „Indexierung“ sind die Optionen der linken Spalte gegliedert, die Verbindungsoptionen stehen in der rechten Spalte.
 
 **Fixes**
 - `indexArticle()`, `indexURL()`, `indexColumn()` und `indexFile()` ersetzen den alten Eintrag in einer Transaktion, statt ihn vorab zu löschen. Schlägt der Abruf fehl, bleibt der alte Eintrag stehen.

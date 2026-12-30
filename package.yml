@@ -20,10 +20,9 @@ page:
             icon: rex-icon fa-wrench
             subpages:
                 index: { title: 'translate:settings_index' }
-                searchmode: { title: 'translate:settings_searchmode' }
-                result: { title: 'translate:settings_result' }
                 addsources: { title: 'translate:settings_addsources' }
                 plaintext: { title: 'translate:search_it_plaintext_title' }
+                searchmode: { title: 'translate:settings_searchmode' }
                 blacklist: { title: 'translate:settings_blacklist' }
         stats: { title: 'translate:search_it_stats_plugin_title', icon: rex-icon fa-bar-chart }
         test: { title: 'translate:test', icon: rex-icon fa-flask }
