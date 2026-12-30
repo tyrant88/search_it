@@ -40,7 +40,8 @@ rex_sql::factory()->setQuery('DELETE FROM `' . $cachePrefix . 'cache`');
 // text preparation: it is always applied now and cannot be switched off any more. Where it was switched
 // off its fields must not become active by the update. "parse textile" never had an effect, tags are
 // always removed and the steps have a fixed order.
-if (!$addon->getConfig('plaintext')) {
+// Only where the old switch still exists: a later update must not empty the fields again.
+if ($addon->hasConfig('plaintext') && !$addon->getConfig('plaintext')) {
     foreach (['selectors', 'attributes', 'regex'] as $field) {
         $addon->setConfig($field, '');
     }
