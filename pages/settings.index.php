@@ -137,38 +137,47 @@ $content3[] = search_it_getSettingsFormSection(
             'value' => '1',
             'checked' => $this->getConfig('logging_urls') ?? true
         ],
-        [
-            'type' => 'directoutput',
-            'output' => '<h3>' . $this->i18n('search_it_settings_connection_options_title') . '</h3>',
-        ],
-        $ssl_verify,
-        [
-            'type' => 'directoutput',
-            'output' => '<p>' . $this->i18n('search_it_settings_proxy_ignore_label') . ':</p>',
-        ],
-        [
-            'type' => 'string',
-            'id' => 'search_it_proxy_ignore',
-            'name' => 'search_config[proxy_ignore]',
-            'label' => $this->i18n('hostnames'),
-            'value' => !empty($this->getConfig('proxy_ignore')) ? rex_escape($this->getConfig('proxy_ignore')) : '',
-            'placeholder' => rex_escape($this->i18n('search_it_settings_proxy_ignore_placeholder')),
-        ],
     ], 'edit'
 );
 
+// Verbindungsoptionen: stehen am Anfang der rechten Spalte
+$connectionOptions = [
+    [
+        'type' => 'directoutput',
+        'output' => '<h3>' . $this->i18n('search_it_settings_connection_options_title') . '</h3>',
+    ],
+    $ssl_verify,
+    [
+        'type' => 'directoutput',
+        'output' => '<p>' . $this->i18n('search_it_settings_proxy_ignore_label') . ':</p>',
+    ],
+    [
+        'type' => 'string',
+        'id' => 'search_it_proxy_ignore',
+        'name' => 'search_config[proxy_ignore]',
+        'label' => $this->i18n('hostnames'),
+        'value' => !empty($this->getConfig('proxy_ignore')) ? rex_escape($this->getConfig('proxy_ignore')) : '',
+        'placeholder' => rex_escape($this->i18n('search_it_settings_proxy_ignore_placeholder')),
+    ],
+];
+
 // Rechte Spalte: Index-URL + HTTP Auth (nur relevant wenn Socket-Modus aktiv)
 if (true == rex_config::get('search_it', 'dont_use_socket')) {
-    $fragment = new rex_fragment();
-    $fragment->setVar('class', 'default');
-    $fragment->setVar('title', $this->i18n('search_it_settings_index_special_title'));
-    $fragment->setVar('body', '<p>' . $this->i18n('search_it_settings_dont_use_socket_active') . '</p>', false);
-    $content3[] = $fragment->parse('core/page/section.php');
+    $content3[] = search_it_getSettingsFormSection(
+        'search_it_index_special',
+        $this->i18n('search_it_settings_index_special_title'),
+        array_merge($connectionOptions, [
+            [
+                'type' => 'directoutput',
+                'output' => '<p>' . $this->i18n('search_it_settings_dont_use_socket_active') . '</p>',
+            ],
+        ]), 'edit'
+    );
 } else {
     $content3[] = search_it_getSettingsFormSection(
         'search_it_index_special',
         $this->i18n('search_it_settings_index_special_title'),
-        [
+        array_merge($connectionOptions, [
             [
                 'type' => 'directoutput',
                 'output' => '<h3>' . $this->i18n('search_it_settings_http_authbasic') . '</h3><p>' . $this->i18n('search_it_settings_http_auth_desc') . '</p>',
@@ -198,7 +207,7 @@ if (true == rex_config::get('search_it', 'dont_use_socket')) {
                 'label' => $this->i18n('search_it_settings_index_host_label'),
                 'value' => !empty($this->getConfig('index_host')) ? rex_escape($this->getConfig('index_host')) : '',
             ],
-        ], 'edit'
+        ]), 'edit'
     );
 }
 
