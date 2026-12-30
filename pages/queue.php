@@ -143,8 +143,6 @@ $buttons = '<button type="button" class="btn btn-primary" id="search_it_queue_wo
     . '<button type="button" class="btn btn-default" id="search_it_queue_work_stop" style="display: none;">' . $this->i18n('search_it_queue_work_stop') . '</button> '
     . '<a class="btn btn-default" href="' . $pageUrl(['do' => 'rebuild']) . '" data-confirm="' . rex_escape($this->i18n('search_it_queue_rebuild_confirm')) . '">' . $this->i18n('search_it_queue_rebuild_start') . '</a>';
 
-$content .= '<p class="help-block">' . $this->i18n('search_it_queue_info') . '</p>';
-
 $fragment = new rex_fragment();
 $fragment->setVar('title', $this->i18n('search_it_queue'), false);
 $fragment->setVar('body', $content, false);
