@@ -32,6 +32,7 @@
 **Fixes**
 - `indexArticle()`, `indexURL()`, `indexColumn()` und `indexFile()` ersetzen den alten Eintrag in einer Transaktion, statt ihn vorab zu löschen. Schlägt der Abruf fehl, bleibt der alte Eintrag stehen.
 - `indexFile()` erkennt fehlende Dateien, bisher landeten sie als leerer Eintrag im Index.
+- Dateien, deren Inhalt kein Text ist (Bilder, Videos), bekamen einen Index-Eintrag mit dem Inhalt „0“. Sie bekommen jetzt keinen Eintrag für den Dateiinhalt mehr, vorhandene verschwinden beim nächsten Neuaufbau. `indexFile()` gibt dafür `SearchIt::FILE_EMPTY` zurück.
 - `indexURL()` schrieb nach einem Socket-Fehler einen leeren Eintrag und meldete Erfolg.
 - Eine Mediendatei, die die Kategorie gewechselt hat, wurde doppelt indexiert.
 - Ausgeschlossene und offline geschaltete Artikel werden beim Indexieren aus dem Index entfernt.

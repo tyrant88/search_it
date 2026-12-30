@@ -1484,6 +1484,13 @@ class SearchIt
 
         $text = @iconv(mb_detect_encoding($text), 'UTF-8', $text);
 
+        // an image, a video or another file whose content is no text: nothing to search in,
+        // an entry with the content "0" would be written otherwise
+        if (false === $text || '' === trim($text)) {
+            $this->replaceIndexEntries($where, null);
+            return self::FILE_EMPTY;
+        }
+
         // Plaintext
         if (empty($plaintext)) {
             if ($_doPlaintext) {
